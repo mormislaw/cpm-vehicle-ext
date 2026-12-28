@@ -23,19 +23,26 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem Car-hardware permissions (all protectionLevel=dangerous -> grantable with pm grant):
+rem Car-hardware permissions. On this ROM only CAR_SPEED and CAR_ENERGY are runtime
+rem (dangerous) permissions, so pm grant actually toggles those. The other three are
+rem install-time permissions: they are auto-granted when the app is installed, so
+rem pm grant prints "not a changeable permission type" for them. That is EXPECTED and
+rem harmless - they are already granted (the verify step below shows granted=true).
+rem stderr is sent to nul so that expected message does not look like a failure.
 set PERMS=android.car.permission.CAR_SPEED android.car.permission.CAR_POWERTRAIN android.car.permission.CAR_ENERGY android.car.permission.CAR_ENERGY_PORTS android.car.permission.CAR_EXTERIOR_ENVIRONMENT
 
 for %%P in (%PERMS%) do (
   echo pm grant %%P
-  %ADB% shell pm grant %PKG% %%P
+  %ADB% shell pm grant %PKG% %%P 2>nul
 )
 
 echo.
-echo === Verify (look for "granted=true" next to car.permission) ===
-%ADB% shell dumpsys package %PKG% | findstr /i "car.permission"
+echo === Verify (every car permission should show granted=true for the driver user) ===
+rem Filter on the device (grep), so the result is a few small lines that survive the
+rem Windows adb pipe; the driver profile is user 0.
+%ADB% shell "dumpsys package %PKG% | grep android.car.permission | grep granted"
 echo.
-echo Done. If you see "not a changeable permission type", the ROM marks that
-echo permission as signature/privileged - then the priv-app route is needed
-echo (see docs/install-aaos.md).
+echo Done. Each of the five car permissions should read granted=true above
+echo (lines for a second user, e.g. a passenger profile, may read granted=false -
+echo that is fine; the driver profile is user 0).
 endlocal
