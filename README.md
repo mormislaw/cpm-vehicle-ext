@@ -81,6 +81,19 @@ Same toolchain as upstream (Morphe Desktop 2.2.0+ with JDK 21, or Gradle + the A
 
 The bundle is `patches/build/libs/patches-<version>.mpp`. Apply it in Morphe Desktop to the original Google Maps (Android Automotive) **26.11.300005.E** (version code `1068917791`, minSdk 32, arm64). Only that exact APK can be patched.
 
+### Getting the bundle into Morphe Desktop
+
+Two ways:
+
+- **From file** — load the `.mpp` you just built directly. No release needed. Simplest.
+- **Remote** — Morphe Desktop reads this repo's **GitHub Releases** and downloads the `.mpp` asset. This works only after a release exists; otherwise Desktop shows **"no releases found"**. To publish one (after building the bundle):
+
+  ```bash
+  gh release create v0.3.1 patches/build/libs/patches-0.3.1.mpp --repo mormislaw/cpm-vehicle-ext --title v0.3.1 --notes "AAOS vehicle-data fork"
+  ```
+
+  The release tag must match the `.mpp` name/version in `patches-bundle.json` (`download_url`).
+
 ## What works, and what still needs on-car tuning
 
 **Exact (standard properties):** battery SOC and vehicle speed on the map; floating-window gear gate; outside temperature; range; charge detection.
