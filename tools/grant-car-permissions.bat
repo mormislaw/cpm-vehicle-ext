@@ -13,7 +13,11 @@ set SERIAL=%1
 if "%SERIAL%"=="" (set ADB=adb) else (set ADB=adb -s %SERIAL%)
 
 echo Target: %PKG%
-%ADB% shell pm list packages | findstr /i "%PKG%" >nul
+rem Detect via "pm path": it prints "package:<apk>" if installed, nothing if not.
+rem (Do NOT use "pm list packages | findstr": on Windows adb often drops the large
+rem  package-list output through the pipe, so findstr finds nothing and this would
+rem  wrongly report the app as missing even when it is installed.)
+%ADB% shell pm path %PKG% 2>nul | findstr /i "package:" >nul
 if errorlevel 1 (
   echo [ERROR] Package %PKG% is not installed. Install the patched APK first.
   exit /b 1
