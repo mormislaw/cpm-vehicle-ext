@@ -34,136 +34,12 @@
       "options": []
     },
     {
-      "name": "BYD GPS interval",
-      "description": "On BYD DiLink 3 (Android 10), asks for GPS every 500 ms instead of every 100 ms. The car delivers a fix every 500 ms either way.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "targets": [
-            {
-              "version": "26.11.300005.E",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "BYD battery (EV)",
       "description": "Feeds the BYD battery into Maps' EV routing (battery on arrival, chargers). On by default on DiLink 3 cars with BYD's energy tables, unless the car's own data is too far from the table; off on DiLink 5. A plug-in hybrid on DiLink 3 gets its battery and fuel level only, as Maps can't calculate the battery on arrival for a car that also uses fuel. A Settings row turns it on or off and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; a switch there turns that off.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "targets": [
-            {
-              "version": "26.11.300005.E",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "BYD location flicker fix",
-      "description": "Holds back BYD's brief location off/on flips for up to 3 s, so Maps does not flash its location lockout.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "targets": [
-            {
-              "version": "26.11.300005.E",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "BYD motion sensors",
-      "description": "On BYD cars with the Dolphin's, the Seal's or the Sealion 7's motion sensors, Maps' dead reckoning between GPS fixes uses the car's gyroscope, accelerometer and speed (on DiLink 3 the speed needs BYD battery on). Tested on a Dolphin, a Seal and a Sealion 7.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "targets": [
-            {
-              "version": "26.11.300005.E",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "BYD navigation volume",
-      "description": "Plays Maps' spoken directions on BYD's navigation volume instead of the media volume.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -361,38 +237,6 @@
     {
       "name": "Google account switch",
       "description": "Choose which Morphe MicroG account Maps uses, in a Google account row in Settings. Another app signed with your key, or adb, can switch it with the broadcast app.morphe.mapsautomotive.SWITCH_ACCOUNT or app.morphe.android.apps.maps.automotive.SWITCH_ACCOUNT sent to Maps' package.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "targets": [
-            {
-              "version": "26.11.300005.E",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "HUD and instrument cluster",
-      "description": "For BYD cars with a head-up display or an instrument cluster that takes navigation from apps (known from a Sealion 7, not tested on one yet). During guidance: the next turn on the HUD, and BYD's turn card or Google's map on the cluster. Off by default: choose in the HUD and instrument cluster row in Settings, which other cars do not show.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -707,37 +551,6 @@
     {
       "name": "Traffic delay and trip bar",
       "description": "While navigating, shows \"(+N min)\" after the travel time when traffic adds to it, and a trip progress bar in the trip box or beside the map. Slow stretches and long waits are orange or red on the bar and on the route line. Off by default: turn each part on in the Traffic delay and trip bar row in Settings. Tested on a Dolphin and a Seal.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "targets": [
-            {
-              "version": "26.11.300005.E",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tunnel arrow",
-      "description": "In tunnels, keeps the arrow normal (no grey arrow, no \"Searching for GPS\") for up to 3 minutes while Maps gets the car's speed from BYD motion sensors. A switch in the Position and arrow row in Settings.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
