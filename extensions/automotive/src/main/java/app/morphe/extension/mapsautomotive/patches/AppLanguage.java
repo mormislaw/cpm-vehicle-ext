@@ -35,7 +35,9 @@ public final class AppLanguage {
     private static final String PREFERENCES = "morphe_language", KEY_LANGUAGE = "language";
     /** No override. */
     static final String SYSTEM = "system";
-    private static final String[] CHOICES = {SYSTEM, "en", "th"};
+    // Zeekr fork: Polish offered instead of Thai. Maps ships ~80 resource languages incl. pl; the chooser lists
+    // only System, English and Polish. The extension's own added rows stay English (isThai stays false for pl).
+    private static final String[] CHOICES = {SYSTEM, "en", "pl"};
     /**
      * Read again when another process changed the file: the report screen's process outlives a restart of Maps.
      * The mode is deprecated, but getSharedPreferences still checks the file for a change with it.
@@ -346,7 +348,7 @@ public final class AppLanguage {
     // A language in its own name, so it can be found from any language; the system's with its language in brackets.
     private static String choiceLabel(Context context, String language) {
         if ("en".equals(language)) return "English";
-        if ("th".equals(language)) return "ไทย";
+        if ("pl".equals(language)) return "Polski";
         Locale system = system(context);
         String name = system == null ? "" : system.getDisplayLanguage(system);
         String label = UiDensityPatch.isThai(context) ? "ตามระบบ" : "System";
