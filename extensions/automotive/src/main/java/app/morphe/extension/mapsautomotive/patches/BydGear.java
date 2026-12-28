@@ -23,6 +23,8 @@ final class BydGear {
     private Object device;
     private Method getter;
     private int park = 1, reverse = 2, neutral = 3, drive = 4;
+    /** Zeekr fork: read gear from the standard GEAR_SELECTION property ({@link ZeekrGear}) when the BYD SDK is absent. */
+    private boolean useZeekr;
     private String status = "not read";
 
     /** Returns a short status for the log and the report. Never throws. */
@@ -41,12 +43,17 @@ final class BydGear {
             return status = device == null ? "gearbox_null" : "ok";
         } catch (Throwable error) {
             device = null;
+            // Zeekr fork: no BYD gearbox SDK here; fall back to GEAR_SELECTION on a Zeekr head unit.
+            if (ZeekrGear.available(context)) {
+                useZeekr = true;
+                return status = "zeekr (GEAR_SELECTION)";
+            }
             return status = "unavailable " + BydEnergyReader.describe(error);
         }
     }
 
     boolean ready() {
-        return device != null && getter != null;
+        return useZeekr || (device != null && getter != null);
     }
 
     String status() {
@@ -55,7 +62,8 @@ final class BydGear {
 
     /** {@link #PARK}, {@link #REVERSE}, {@link #NEUTRAL}, {@link #DRIVE}, {@link #FORWARD} or {@link #UNKNOWN}. Never throws. */
     int read() {
-        if (!ready()) return UNKNOWN;
+        if (useZeekr) return ZeekrGear.read();
+        if (device == null || getter == null) return UNKNOWN;
         try {
             Object value = getter.invoke(device);
             return value instanceof Integer ? classify((Integer) value, park, reverse, neutral, drive) : UNKNOWN;

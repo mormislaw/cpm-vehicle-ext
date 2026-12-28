@@ -386,11 +386,14 @@ public final class BydBatteryPatch {
      */
     public static void attachBaseContext(Context base) {
         try {
-            if (reads() || base == null || !SafeMode.on(base, SafeMode.BYD_BATTERY) || !isEnabled(base) || !isByd()) return;
+            if (reads() || base == null || !SafeMode.on(base, SafeMode.BYD_BATTERY) || !isEnabled(base)
+                    || !(isByd() || ZeekrCar.isZeekr())) return;
             if (!base.getPackageName().equals(Application.getProcessName())) return;
-            // DiLink 3: the BYD SDK. DiLink 5 has none: the TS car adapter. Neither: not started.
+            // DiLink 3: the BYD SDK. DiLink 5 has none: the TS car adapter. Zeekr: the standard CarPropertyManager.
             boolean sdk = hasBydSdk();
-            if (!sdk) Class.forName(TsEnergyReader.ADAPTER_CLASS);
+            // Zeekr fork: a Zeekr head unit with neither the BYD SDK nor the TS adapter reads through ZeekrEnergyReader.
+            boolean zeekr = !sdk && !isByd() && ZeekrCar.isZeekr();
+            if (!sdk && !zeekr) Class.forName(TsEnergyReader.ADAPTER_CLASS);
             context = base;
             if (sdk && knownHybrid(base)) {
                 startLevels();
@@ -408,13 +411,14 @@ public final class BydBatteryPatch {
             BydDisplayCurve.setBand(SafeMode.on(base, SafeMode.ARRIVAL_BAND));
             savedGuided = base.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_GUIDED, "");
             guided = BydForecast.Tracker.load(savedGuided);
-            reader = sdk ? new BydEnergyReader() : new TsEnergyReader();
+            reader = sdk ? new BydEnergyReader() : zeekr ? new ZeekrEnergyReader() : new TsEnergyReader();
             startWorker();
             active = true;
             worker.post(() -> BydDriveLog.initialize(base));
             // The BYD SDK needs the application context, which exists once the Application is created.
             worker.postDelayed(BydBatteryPatch::poll, START_DELAY_MS);
-            ReportLog.i(TAG, "BYD battery on" + (sdk ? "" : " (TS car adapter)") + ": " + modelUri);
+            ReportLog.i(TAG, "BYD battery on" + (sdk ? "" : zeekr ? " (Zeekr CarPropertyManager)" : " (TS car adapter)")
+                    + ": " + modelUri);
         } catch (Throwable error) {
             active = false;
             ReportLog.w(TAG, "BYD battery not started", error);
@@ -4172,7 +4176,11 @@ public final class BydBatteryPatch {
      * reported working) with the BYD SDK and off on other BYD models, which are untested.
      */
     private static boolean isEnabled(Context context) {
-        boolean byDefault = isByd() && defaultOn(context);
+        // Zeekr fork: on a Zeekr head unit the battery source is the standard CarPropertyManager (ZeekrEnergyReader),
+        // so the feature is on by default; the Settings switch still turns it off. The live SOC and the speed/battery
+        // on the map are exact; only the battery-on-arrival forecast uses Maps' fallback model until a Zeekr energy
+        // model is added (phase 2).
+        boolean byDefault = (isByd() && defaultOn(context)) || ZeekrCar.isZeekr();
         try {
             return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, byDefault);
         } catch (RuntimeException exception) {

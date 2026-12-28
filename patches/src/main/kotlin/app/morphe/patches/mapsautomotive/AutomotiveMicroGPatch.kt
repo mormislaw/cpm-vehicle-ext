@@ -241,6 +241,11 @@ private fun patchManifest(document: Document, appName: String) {
     logger.info("Set $renamedLabels app and chooser labels to \"$appName\"")
     ensureQueryPackage(document, manifest)
     ensureInstallPermission(document, manifest)
+    // Zeekr fork: declare the standard car permissions and the android.car library so a Zeekr / AAOS head unit can
+    // feed Maps its speed, gear and EV battery (granted from root at boot; see the install guide). Harmless elsewhere:
+    // a head unit without the car service never grants them, and the library is android:required="false".
+    ensureCarPermissions(document, manifest)
+    ensureCarLibrary(document, manifest)
     ensureSpoofMetadata(document)
     disableCronetTelemetry(document)
     addReportActivity(document, manifest, REPORT_LABEL_PREFIX + appName)
@@ -620,6 +625,47 @@ private fun ensureInstallPermission(document: Document, manifest: Element) {
     permission.setAttribute("android:name", INSTALL_PERMISSION)
     manifest.insertBefore(permission, manifest.directChildren("application").single())
     logger.info("Declared $INSTALL_PERMISSION for the in-app update")
+}
+
+// Zeekr fork: the standard android.car permissions ZeekrCar needs (speed, powertrain/gear, EV energy and ports,
+// outside temperature). They are declared so a root grant can give them to the app; a head unit without the car
+// service leaves them ungranted and the Zeekr features stay off.
+private val CAR_PERMISSIONS = listOf(
+    "android.car.permission.CAR_SPEED",
+    "android.car.permission.CAR_POWERTRAIN",
+    "android.car.permission.CAR_ENERGY",
+    "android.car.permission.CAR_ENERGY_PORTS",
+    "android.car.permission.CAR_EXTERIOR_ENVIRONMENT",
+)
+
+private fun ensureCarPermissions(document: Document, manifest: Element) {
+    val application = manifest.directChildren("application").single()
+    val already = manifest.directChildren("uses-permission").map { it.getAttribute("android:name") }.toSet()
+    var added = 0
+    CAR_PERMISSIONS.forEach { name ->
+        if (name in already) return@forEach
+        val permission = document.createElement("uses-permission")
+        permission.setAttribute("android:name", name)
+        manifest.insertBefore(permission, application)
+        added++
+    }
+    logger.info("Declared $added car permission(s) for the Zeekr vehicle-data layer")
+}
+
+// Zeekr fork: android.car is a boot-classpath shared library on Android Automotive; required="false" so the app
+// still installs on a head unit without it (the Morphe build also targets BYD's Android 10, which has none).
+private fun ensureCarLibrary(document: Document, manifest: Element) {
+    val application = manifest.directChildren("application").single()
+    val declared = application.directChildren("uses-library").any { it.getAttribute("android:name") == "android.car" }
+    if (declared) {
+        logger.info("android.car uses-library is already declared")
+        return
+    }
+    val library = document.createElement("uses-library")
+    library.setAttribute("android:name", "android.car")
+    library.setAttribute("android:required", "false")
+    application.appendChild(library)
+    logger.info("Declared the android.car uses-library (required=false)")
 }
 
 // Which MicroG a patched app uses. The name is the same for every MicroG: Morphe MicroG 8.0 reads it to tell which
