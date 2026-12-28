@@ -79,6 +79,8 @@ Same toolchain as upstream (Morphe Desktop 2.2.0+ with JDK 21, or Gradle + the A
 .\gradlew.bat buildAndroid
 ```
 
+Or run [`tools\build.bat`](tools/build.bat), which sets JDK 21 (Android Studio's `jbr`) and the GitHub Packages credentials from your `gh` login for you (`tools\build.bat --release` also publishes the release). Build verified with JDK 21 + a `gh` token that has `read:packages`.
+
 The bundle is `patches/build/libs/patches-<version>.mpp`. Apply it in Morphe Desktop to the original Google Maps (Android Automotive) **26.11.300005.E** (version code `1068917791`, minSdk 32, arm64). Only that exact APK can be patched.
 
 ### Getting the bundle into Morphe Desktop
