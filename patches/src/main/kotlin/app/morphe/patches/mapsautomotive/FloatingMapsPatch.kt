@@ -46,7 +46,7 @@ val floatingMapsPatch = bytecodePatch(
     name = "Floating Maps window",
     description = "Shows the next turn, the map and the arrival time in a small window at the bottom right during guidance, " +
         "when the camera, another app or Home covers Maps. Tap the window to open Maps; drag it to move it, or drag its top-left " +
-        "corner to resize it. On BYD it shows only in D; after P, R or N it comes back after 30 s in D. It needs \"Display over " +
+        "corner to resize it. When the car reports its gear, it shows only in D; after P, R or N it comes back after 30 s in D. It needs \"Display over " +
         "other apps\"; its Settings row opens that page, turns the window on or off, keeps it off Home and sets its size and opacity.",
     default = true,
 ) {

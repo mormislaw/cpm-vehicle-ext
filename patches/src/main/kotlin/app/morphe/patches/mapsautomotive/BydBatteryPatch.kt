@@ -138,10 +138,11 @@ private val bydEnergyProviderPatch = resourcePatch {
 
 @Suppress("unused")
 val bydBatteryPatch = bytecodePatch(
-    name = "BYD battery (EV)",
-    description = "Feeds the BYD battery into Maps' EV routing (battery on arrival, chargers). " +
-        "On by default on DiLink 3 cars with BYD's energy tables, unless the car's own data is too far from the table; off on " +
-        "DiLink 5. A plug-in hybrid on DiLink 3 gets its battery and fuel level only, as Maps can't calculate the battery on " +
+    name = "Vehicle battery (EV)",
+    description = "Feeds the car's own battery into Maps' EV routing (battery on arrival, chargers). " +
+        "Reads the live state of charge from the vehicle (CarPropertyManager on Android Automotive, or the car's energy SDK " +
+        "where one is present) and, when Maps' built-in energy model fits the car, estimates the battery on arrival. " +
+        "A plug-in hybrid gets its battery and fuel level only, as Maps can't calculate the battery on " +
         "arrival for a car that also uses fuel. A Settings row turns it on or off " +
         "and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by " +
         "itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery " +

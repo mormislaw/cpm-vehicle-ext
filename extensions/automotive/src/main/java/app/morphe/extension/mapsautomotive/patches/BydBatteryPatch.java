@@ -2230,7 +2230,7 @@ public final class BydBatteryPatch {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "แบตเตอรี่ BYD" : "BYD battery";
+        return UiDensityPatch.isThai(context) ? "แบตเตอรี่ BYD" : "Vehicle battery";
     }
 
     /** Injection point: the row subtitle, the current state. */
@@ -2247,7 +2247,7 @@ public final class BydBatteryPatch {
         }
         if (deniedNow) return thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads";
         if (BydHybrid.on()) return thai ? "เปิด · รถไฮบริด แสดงเฉพาะระดับ" : "On · hybrid, levels only";
-        if (!active) return thai ? "เปิด · ไม่พบระบบรถ BYD" : "On · no BYD system found";
+        if (!active) return thai ? "เปิด · ไม่พบระบบรถ BYD" : "On · no vehicle data found";
         double soc = lastSoc;
         if (Double.isNaN(soc)) return thai ? "เปิด · รอแบตเตอรี่" : "On · waiting for the battery";
         // With BYD's table the load preset, which the user changes before a trip.

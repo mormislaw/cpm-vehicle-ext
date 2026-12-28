@@ -34,40 +34,8 @@
       "options": []
     },
     {
-      "name": "BYD battery (EV)",
-      "description": "Feeds the BYD battery into Maps' EV routing (battery on arrival, chargers). On by default on DiLink 3 cars with BYD's energy tables, unless the car's own data is too far from the table; off on DiLink 5. A plug-in hybrid on DiLink 3 gets its battery and fuel level only, as Maps can't calculate the battery on arrival for a car that also uses fuel. A Settings row turns it on or off and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; a switch there turns that off.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "targets": [
-            {
-              "version": "26.11.300005.E",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Battery icon",
-      "description": "Shows the battery on arrival and at chargers as a horizontal battery with the percentage inside, green, yellow or red by level, where Maps shows the percentage beside its battery icon (guidance card, stops, search results). On BYD the map also shows the car's speed and battery, and a plug-in hybrid's fuel level, in a bottom corner. A Battery icon row in Settings switches back to Maps' icon, moves the speed and battery to the top or turns them off.",
+      "description": "Shows the battery on arrival and at chargers as a horizontal battery with the percentage inside, green, yellow or red by level, where Maps shows the percentage beside its battery icon (guidance card, stops, search results). When the car reports it, the map also shows the car's speed and battery, and a plug-in hybrid's fuel level, in a bottom corner. A Battery icon row in Settings switches back to Maps' icon, moves the speed and battery to the top or turns them off.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -160,7 +128,7 @@
     },
     {
       "name": "Floating Maps window",
-      "description": "Shows the next turn, the map and the arrival time in a small window at the bottom right during guidance, when the camera, another app or Home covers Maps. Tap the window to open Maps; drag it to move it, or drag its top-left corner to resize it. On BYD it shows only in D; after P, R or N it comes back after 30 s in D. It needs \"Display over other apps\"; its Settings row opens that page, turns the window on or off, keeps it off Home and sets its size and opacity.",
+      "description": "Shows the next turn, the map and the arrival time in a small window at the bottom right during guidance, when the camera, another app or Home covers Maps. Tap the window to open Maps; drag it to move it, or drag its top-left corner to resize it. When the car reports its gear, it shows only in D; after P, R or N it comes back after 30 s in D. It needs \"Display over other apps\"; its Settings row opens that page, turns the window on or off, keeps it off Home and sets its size and opacity.",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -611,8 +579,40 @@
       "options": []
     },
     {
+      "name": "Vehicle battery (EV)",
+      "description": "Feeds the car's own battery into Maps' EV routing (battery on arrival, chargers). Reads the live state of charge from the vehicle (CarPropertyManager on Android Automotive, or the car's energy SDK where one is present) and, when Maps' built-in energy model fits the car, estimates the battery on arrival. A plug-in hybrid gets its battery and fuel level only, as Maps can't calculate the battery on arrival for a car that also uses fuel. A Settings row turns it on or off and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; a switch there turns that off.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "targets": [
+            {
+              "version": "26.11.300005.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Vehicle icon",
-      "description": "Adds a Vehicle icon row to Settings: a BYD car, or Google's 3D car, SUV or truck, on the map instead of the arrow. The arrow stays until you choose one, and whenever Maps can't show the icon.",
+      "description": "Adds a Vehicle icon row to Settings: Google's 3D car, SUV or truck on the map instead of the arrow. The arrow stays until you choose one, and whenever Maps can't show the icon.",
       "default": true,
       "dependencies": [
         "BytecodePatch"

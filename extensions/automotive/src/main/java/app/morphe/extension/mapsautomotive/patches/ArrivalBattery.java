@@ -8,7 +8,7 @@ import org.json.JSONObject;
 import app.morphe.extension.shared.Utils;
 
 /**
- * Battery on arrival, chosen in the BYD battery dialog (patch "BYD battery (EV)").
+ * Battery on arrival, chosen in the vehicle battery dialog (patch "Vehicle battery (EV)").
  * <p>
  * Maps plans EV charging stops so the car reaches each charger and the destination with at least a
  * set battery level. It takes both levels from the car maker's settings for Maps, which BYD does not

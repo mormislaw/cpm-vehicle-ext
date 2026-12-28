@@ -43,7 +43,7 @@ Bundle: `patches/build/libs/patches-<version>.mpp`. Load it in Morphe Desktop as
 
 Keep the **generic** patches (they work): sign-in/MicroG, map, search, navigation, voice + head-unit TTS, display size, language, driver side, day/night, 3D buildings, speed limits, Home/Work, floating window, Send to car, vehicle icon, smooth arrow, location keeper.
 
-The **AAOS vehicle-data layer** rides along with **"BYD battery (EV)"** (on AAOS it reads `CarPropertyManager`) and with **"Floating Maps window"** (gear from `GEAR_SELECTION`). **Keep these enabled.**
+The **AAOS vehicle-data layer** rides along with **"Vehicle battery (EV)"** (on AAOS it reads `CarPropertyManager`) and with **"Floating Maps window"** (gear from `GEAR_SELECTION`). **Keep these enabled.**
 
 The six BYD-only patches (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD/cluster) have been **removed from this fork** — they need BYD hardware and do nothing on an AAOS head unit, so they no longer appear in the patch list.
 
