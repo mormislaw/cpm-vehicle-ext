@@ -55,9 +55,9 @@ import java.util.logging.Logger
 // Cronet telemetry off (its logger uses the API 30 StatsEvent).
 // Report a problem (ReportPatch in the extension): a Settings row and its own screen outside Maps,
 // with safe mode and the feature switches (SafeMode), and a launcher icon of its own.
-// Separate patches that depend on this one: BYD battery (BydBatteryPatch.kt), Send to car
-// (SendToCarPatch.kt), the BYD location flicker fix (LocationLockoutPatch.kt), the BYD navigation
-// volume (BydNavigationVolumePatch.kt) and 3D buildings (Buildings3dPatch.kt).
+// Separate patches that depend on this one: BYD/AAOS battery (BydBatteryPatch.kt), Send to car
+// (SendToCarPatch.kt) and 3D buildings (Buildings3dPatch.kt). (The Zeekr fork removed the six BYD-only
+// patches, so their examples no longer appear here.)
 
 internal const val ORIGINAL_PACKAGE_NAME = "com.google.android.apps.maps"
 // Present the phone Maps certificate first; the AAOS certificate

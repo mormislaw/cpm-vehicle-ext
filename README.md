@@ -21,8 +21,8 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 
 ## What each patch does
 
-27 patches (v0.3.1), all against Google Maps Android Automotive **26.11.300005.E**. Legend for the last column:
-**✅ generic** — works on AAOS as-is · **🔧 fork** — works through this fork's AAOS vehicle-data layer · **⚪ BYD-only** — needs BYD hardware/SDK, self-disables on AAOS (no effect, no crash).
+21 patches, all against Google Maps Android Automotive **26.11.300005.E**. This fork **removed the six BYD-only patches** from upstream v0.3.1 (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster) — they need BYD hardware and do nothing on an AAOS head unit. Legend for the last column:
+**✅ generic** — works on AAOS as-is · **🔧 fork** — works through this fork's AAOS vehicle-data layer.
 
 | Patch | What it does | On AAOS / Zeekr |
 |---|---|---|
@@ -47,12 +47,8 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | **Search card starts collapsed** | Home-screen search card opens collapsed to the search box; off by default. | ✅ |
 | **Zoom buttons** | Hides the +/− buttons and moves the arrival card to the edge for more map. | ✅ |
 | **Location in the background** | On Android 10, keeps GPS working while another app covers Maps (with a notification). | ✅ (Android 10 focus; harmless on A12) |
-| **BYD GPS interval** | On BYD DiLink 3 (Android 10) asks for GPS every 500 ms instead of 100 ms. | ⚪ BYD-only |
-| **BYD location flicker fix** | Holds back BYD's brief location off/on flips so Maps doesn't flash its lockout. | ⚪ BYD-only |
-| **BYD motion sensors** | Dead reckoning between GPS fixes from BYD's gyro/accelerometer/speed. | ⚪ BYD-only |
-| **BYD navigation volume** | Plays directions on BYD's navigation volume instead of media volume. | ⚪ BYD-only |
-| **Tunnel arrow** | Keeps the arrow normal in tunnels using BYD motion-sensor speed (needs BYD sensors). | ⚪ BYD-only |
-| **HUD and instrument cluster** | Next turn on the HUD and turn card/map on the cluster, for BYD cars that allow it; off by default. | ⚪ BYD-only |
+
+> Removed from this fork (BYD-only, no effect on AAOS): BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster.
 
 ## Car permissions (pm grant)
 

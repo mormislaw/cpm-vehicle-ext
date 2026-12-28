@@ -45,7 +45,7 @@ Keep the **generic** patches (they work): sign-in/MicroG, map, search, navigatio
 
 The **AAOS vehicle-data layer** rides along with **"BYD battery (EV)"** (on AAOS it reads `CarPropertyManager`) and with **"Floating Maps window"** (gear from `GEAR_SELECTION`). **Keep these enabled.**
 
-The BYD-only patches (BYD GPS interval, BYD motion sensors, BYD navigation volume, HUD/cluster) can be left on — on AAOS they **disable themselves** (no BYD SDK) — or unchecked to avoid dead code. Either way they don't interfere.
+The six BYD-only patches (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD/cluster) have been **removed from this fork** — they need BYD hardware and do nothing on an AAOS head unit, so they no longer appear in the patch list.
 
 ## Install on the head unit
 

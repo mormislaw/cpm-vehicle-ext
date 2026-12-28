@@ -1,9 +1,7 @@
 package app.morphe.patches.mapsautomotive
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -14,58 +12,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import java.util.logging.Logger
 
-// Tunnel arrow: no grey arrow, no "Searching for GPS..." and no "GPS signal lost" while the car's speed reaches Maps
-// (WheelSpeed, patch "BYD motion sensors"), for up to 3 minutes after the last good fix. Maps decides all three from
-// one location state (noc in 26.11.300005.E: a good fix within 1 min, none for 10 s, a third flag). Its location
-// pipeline works the flags out in one check (ntd.l()), at every location input and every lackOfGps timer tick, and
-// passes them to one method (ntd.g(ZZZ)V) that creates and posts a new state only when the flags differ from the last
-// one. The check starts with TunnelArrow.tick, and at the start of the state method the first two flags pass through
-// TunnelArrow, which decides (with the 3-minute cap) only right after a tick on the same thread: the pipeline's stop
-// also calls the state method ("no fix"), and that state passes unchanged.
+// Shared location-state finders, used by StuckPositionPatch. They were originally defined in the BYD-only
+// "Tunnel arrow" patch; the Zeekr fork removed that patch and kept these finders here.
 // The state class is found by structure (from PR #27): a (boolean, boolean, boolean) constructor in a class with two
 // static Duration fields and exactly three boolean instance fields. The state method is the one instance (ZZZ)V method
 // of another class that creates it; the check is the one method of that class that calls it once and reads both of
 // the state's Durations, and no branch may lead to its first instruction.
-
-private const val TUNNEL_ARROW = "Lapp/morphe/extension/mapsautomotive/patches/TunnelArrow;"
-private val tunnelArrowLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.TunnelArrowPatch")
-
-@Suppress("unused")
-val tunnelArrowPatch = bytecodePatch(
-    name = "Tunnel arrow",
-    description = "In tunnels, keeps the arrow normal (no grey arrow, no \"Searching for GPS\") for up to 3 minutes while " +
-        "Maps gets the car's speed from BYD motion sensors. A switch in the Position and arrow row in Settings.",
-    default = true,
-) {
-    compatibleWith(compatibility)
-    dependsOn(automotiveMicroGPatch)
-
-    execute {
-        requireExtensionMethod(TUNNEL_ARROW, "tick", listOf(), "V")
-        requireExtensionMethod(TUNNEL_ARROW, "recentFix", listOf("Z", "Z"), "Z")
-        requireExtensionMethod(TUNNEL_ARROW, "noFix10s", listOf("Z"), "Z")
-        val state = locationStateClass()
-        val update = locationStateUpdate(state.type)
-        val check = locationStateCheck(state, update)
-        mutableMethodOf(check).addInstructions(0, "invoke-static { }, $TUNNEL_ARROW->tick()V")
-        mutableMethodOf(update).addInstructions(
-            0,
-            """
-                invoke-static/range { p1 .. p2 }, $TUNNEL_ARROW->recentFix(ZZ)Z
-                move-result p1
-                invoke-static/range { p2 .. p2 }, $TUNNEL_ARROW->noFix10s(Z)Z
-                move-result p2
-            """,
-        )
-        IncludedFeatures.features += "tunnel_arrow"
-        addPositionArrowRow()
-        tunnelArrowLogger.info(
-            "Tunnel arrow: state ${state.type}, update ${update.definingClass}->${update.name}, check ${check.name}",
-        )
-    }
-}
 
 // The check: the one method of the state method's class that calls the state method once and reads both of the
 // state's static Durations (ntd.l() in 26.11.300005.E). An instance void method whose first instruction no branch
