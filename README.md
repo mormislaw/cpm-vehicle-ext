@@ -1,53 +1,78 @@
 # AAOS vehicle-data fork of the Morphe Google Maps Automotive patches
 
-A fork of the [Morphe Google Maps Automotive patch bundle](https://github.com/fangkampanat/google-maps-automotive-patches) (ReVanced-style patcher for the Android Automotive build of Google Maps) that adds a **generic Android Automotive (AAOS) vehicle-data layer** alongside the original BYD-specific one.
+A fork of the [Morphe Google Maps Automotive patch bundle](https://github.com/fangkampanat/google-maps-automotive-patches) (a ReVanced-style patcher for the Android Automotive build of Google Maps) that adds a **generic Android Automotive (AAOS) vehicle-data layer** alongside the original BYD-specific one.
 
-The upstream bundle reads the car's speed, gear and EV battery from BYD's proprietary `android.hardware.bydauto.*` SDK. This fork adds a path that reads the same signals from the **standard `android.car` / `CarPropertyManager`** framework, so the battery-on-map, speed, gear-gated floating window and related features work on any AAOS head unit that exposes the standard vehicle properties (developed and verified against a Zeekr / ECARX head unit on Android 12L).
+The upstream bundle reads the car's speed, gear and EV battery from BYD's proprietary `android.hardware.bydauto.*` SDK. This fork adds a path that reads the same signals from the **standard `android.car` / `CarPropertyManager`** framework, so the battery, speed, gear-gated floating window and related features work on any AAOS head unit that exposes the standard vehicle properties — developed and verified on a Zeekr / ECARX head unit (Android 12L).
 
 The patched app installs as `app.morphe.android.apps.maps.automotive`, label **Maps**, next to phone Google Maps.
 
-> The upstream project's own README is preserved at [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md). Full build instructions: [docs/build-setup.md](docs/build-setup.md). Step-by-step install for an AAOS/Zeekr head unit: [docs/install-aaos.md](docs/install-aaos.md).
+> Upstream's own README: [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md). Build: [docs/build-setup.md](docs/build-setup.md). Install on an AAOS/Zeekr head unit: [docs/install-aaos.md](docs/install-aaos.md).
 
-## What this fork changes
+## Files this fork adds or changes
 
-| Change | File | Purpose |
+| File | Purpose |
+|---|---|
+| `extensions/.../patches/ZeekrCar.java` | `android.car`/`CarPropertyManager` client (reflection, same pattern as upstream `CarSpeedProbe`): reconnecting Car; reads speed, gear, EV battery level/capacity, range, outside temperature, charge port/rate |
+| `extensions/.../patches/ZeekrEnergyReader.java` | `implements BydBatterySource`: SOC % = `EV_BATTERY_LEVEL` / `INFO_EV_BATTERY_CAPACITY`, remaining kWh, odometer, speed; logs first raw reads to confirm Wh/km scaling |
+| `extensions/.../patches/ZeekrGear.java` + change in `BydGear.java` | `GEAR_SELECTION` (standard `VehicleGear` bit flags P=4, R=2, N=1, D=8) mapped to the existing gear constants |
+| `BydBatteryPatch.java` | activates on `isByd() \|\| isZeekr()`; on AAOS the reader is `ZeekrEnergyReader`, on by default |
+| `AutomotiveMicroGPatch.kt` (`patchManifest`) | declares the five car permissions + `uses-library android.car` (`required="false"`) |
+| `AppLanguage.java` | language chooser offers System / English / **Polish** instead of Thai |
+
+## What each patch does
+
+27 patches (v0.3.1), all against Google Maps Android Automotive **26.11.300005.E**. Legend for the last column:
+**✅ generic** — works on AAOS as-is · **🔧 fork** — works through this fork's AAOS vehicle-data layer · **⚪ BYD-only** — needs BYD hardware/SDK, self-disables on AAOS (no effect, no crash).
+
+| Patch | What it does | On AAOS / Zeekr |
 |---|---|---|
-| AAOS vehicle-data layer | `extensions/.../patches/ZeekrCar.java` | `android.car`/`CarPropertyManager` client (reflection, same pattern as upstream `CarSpeedProbe`): reconnecting Car, reads for speed, gear, EV battery level/capacity, range, outside temperature, charge port/rate |
-| AAOS battery source | `ZeekrEnergyReader.java` | `implements BydBatterySource`: SOC % = `EV_BATTERY_LEVEL` / `INFO_EV_BATTERY_CAPACITY`, remaining kWh, odometer, speed; logs the first few raw reads so the Wh/km scaling can be confirmed on the car |
-| AAOS gear source | `ZeekrGear.java` + fallback in `BydGear.java` | `GEAR_SELECTION` (standard `VehicleGear` bit flags P=4, R=2, N=1, D=8) mapped to the existing gear constants, so the floating-window gear rule is unchanged |
-| Battery gate | `BydBatteryPatch.java` | activates on `isByd() \|\| isZeekr()`; on an AAOS head unit the reader is `ZeekrEnergyReader` and the feature is on by default |
-| Manifest permissions + library | `AutomotiveMicroGPatch.kt` (`patchManifest`) | declares the five car permissions and `uses-library android.car` (`required="false"`) |
-| App language | `AppLanguage.java` | language chooser offers **System / English / Polish** instead of Thai |
+| **Google Maps Automotive for MicroG** | The core patch: runs AAOS Google Maps with Morphe MicroG; app named "Maps"; adds display size, language, driver side and day/night settings, a problem report, an update check and safe mode. | ✅ |
+| **Battery icon** | Battery on arrival and at chargers shown as a horizontal battery with the % inside (green/yellow/red). On BYD the map also shows the car's speed and battery in a corner. | 🔧 speed/battery on map via fork; icon ✅ |
+| **BYD battery (EV)** | Feeds the traction battery into Maps' EV routing (battery on arrival, chargers, charging stops). **On AAOS this is where the fork plugs in** — the battery source is `ZeekrEnergyReader` (CarPropertyManager), on by default. | 🔧 fork (SOC exact; arrival forecast = fallback model) |
+| **Floating Maps window** | A small window (next turn, map, arrival time) during guidance when the camera, another app or Home covers Maps. Opens only in D; comes back 30 s after P/R/N. | 🔧 gear gate via `ZeekrGear`; window ✅ |
+| **3D buildings** | Adds Maps' own 3D buildings to the map layers (Google hides them in this app). | ✅ |
+| **Speed limits** | Shows the speed-limit sign even without guidance, wherever Google's map data has a limit. | ✅ |
+| **Home and Work shortcuts** | Turns the 3rd/4th icons under the search box into Home and Work (route to the place saved in your Google account). | ✅ |
+| **Vehicle icon** | A 3D car/SUV/truck on the map instead of the arrow (Google's models; BYD models need the upstream server). | ✅ (Google models) |
+| **Navigation speech** | Uses the head unit's text-to-speech voice for directions when Google's online voice has none ready, so you hear street names. | ✅ |
+| **Send to car** | Phone Maps sends a trip to the head unit through MicroG; navigation can start by itself after 10 s. Adds a Send-to-car Settings row. | ✅ |
+| **Google account switch** | Choose which MicroG account Maps uses; also switchable by a signed app or adb broadcast. | ✅ |
+| **Charging networks and station details** | Turns on network filtering, the networks a station takes and how to find the charger — where Google has the data. | ✅ |
+| **Smooth arrow** | Stops the arrow jumping back; it aims at where the car is now, not a late fix. | ✅ |
+| **Stuck position fix** | Keeps Maps from starting at the last-parked place when a good GPS fix exists. | ✅ |
+| **Tunnel rhythm** | Without GPS (tunnels), places the arrow ~every second instead of every 1.5–2 s. | ✅ |
+| **Position priority** | Raises the CPU priority of Maps' position/guidance threads so the arrow doesn't lag. | ✅ |
+| **Even map motion** | Renders map frames at even intervals, so the map and floating window move with fewer jerks. | ✅ |
+| **Traffic delay and trip bar** | Shows "(+N min)" for traffic and a trip-progress bar; off by default. | ✅ |
+| **Search card starts collapsed** | Home-screen search card opens collapsed to the search box; off by default. | ✅ |
+| **Zoom buttons** | Hides the +/− buttons and moves the arrival card to the edge for more map. | ✅ |
+| **Location in the background** | On Android 10, keeps GPS working while another app covers Maps (with a notification). | ✅ (Android 10 focus; harmless on A12) |
+| **BYD GPS interval** | On BYD DiLink 3 (Android 10) asks for GPS every 500 ms instead of 100 ms. | ⚪ BYD-only |
+| **BYD location flicker fix** | Holds back BYD's brief location off/on flips so Maps doesn't flash its lockout. | ⚪ BYD-only |
+| **BYD motion sensors** | Dead reckoning between GPS fixes from BYD's gyro/accelerometer/speed. | ⚪ BYD-only |
+| **BYD navigation volume** | Plays directions on BYD's navigation volume instead of media volume. | ⚪ BYD-only |
+| **Tunnel arrow** | Keeps the arrow normal in tunnels using BYD motion-sensor speed (needs BYD sensors). | ⚪ BYD-only |
+| **HUD and instrument cluster** | Next turn on the HUD and turn card/map on the cluster, for BYD cars that allow it; off by default. | ⚪ BYD-only |
 
-All changes are safe on a BYD head unit too: a unit without the car service never gets the car permissions granted, and the library is `required="false"`.
+## Car permissions (pm grant)
 
-## The car permissions (pm grant)
+The standard car properties this fork reads are guarded by **runtime (`dangerous`) permissions**, so they can be granted from root/adb with `pm grant` — no privileged-app allowlist needed. The patched app only *declares* them (the manifest patch does that); they must be *granted* once after install:
 
-The standard car properties this fork reads are guarded by **runtime (`dangerous`) permissions**, so they can be granted from root/adb with `pm grant` — no privileged-app allowlist needed. The patched app only *declares* them (done by the manifest patch); they must be *granted* once after install:
+| Permission | Guards | Used for |
+|---|---|---|
+| `android.car.permission.CAR_SPEED` | `PERF_VEHICLE_SPEED` | speed on the map |
+| `android.car.permission.CAR_POWERTRAIN` | `GEAR_SELECTION`, `CURRENT_GEAR`, `IGNITION_STATE` | floating-window gear rule |
+| `android.car.permission.CAR_ENERGY` | `EV_BATTERY_LEVEL`, `INFO_EV_BATTERY_CAPACITY`, `RANGE_REMAINING`, `FUEL_LEVEL` | battery SOC, range |
+| `android.car.permission.CAR_ENERGY_PORTS` | `EV_CHARGE_PORT_CONNECTED/OPEN` | charging detection |
+| `android.car.permission.CAR_EXTERIOR_ENVIRONMENT` | `ENV_OUTSIDE_TEMPERATURE` | outside temperature |
 
-```bat
-pm grant app.morphe.android.apps.maps.automotive android.car.permission.CAR_SPEED
-pm grant app.morphe.android.apps.maps.automotive android.car.permission.CAR_POWERTRAIN
-pm grant app.morphe.android.apps.maps.automotive android.car.permission.CAR_ENERGY
-pm grant app.morphe.android.apps.maps.automotive android.car.permission.CAR_ENERGY_PORTS
-pm grant app.morphe.android.apps.maps.automotive android.car.permission.CAR_EXTERIOR_ENVIRONMENT
-```
-
-A helper that does this and verifies the result is in [`tools/grant-car-permissions.bat`](tools/grant-car-permissions.bat):
+Helper (runs the grants and verifies the result): [`tools/grant-car-permissions.bat`](tools/grant-car-permissions.bat):
 
 ```bat
 tools\grant-car-permissions.bat [adb-serial]
 ```
 
-| Permission | Guards | Used for |
-|---|---|---|
-| `CAR_SPEED` | `PERF_VEHICLE_SPEED` | speed on the map |
-| `CAR_POWERTRAIN` | `GEAR_SELECTION`, `CURRENT_GEAR`, `IGNITION_STATE` | floating-window gear rule |
-| `CAR_ENERGY` | `EV_BATTERY_LEVEL`, `INFO_EV_BATTERY_CAPACITY`, `RANGE_REMAINING`, `FUEL_LEVEL` | battery SOC, range |
-| `CAR_ENERGY_PORTS` | `EV_CHARGE_PORT_CONNECTED/OPEN` | charging detection |
-| `CAR_EXTERIOR_ENVIRONMENT` | `ENV_OUTSIDE_TEMPERATURE` | outside temperature |
-
-If a head unit marks any of these `signature|privileged` instead of `dangerous`, `pm grant` prints *"not a changeable permission type"* — that unit needs the priv-app route instead (see the install guide).
+If a head unit marks any of these `signature|privileged` instead of `dangerous`, `pm grant` prints *"not a changeable permission type"* — that unit needs the priv-app route instead.
 
 ## Build
 
@@ -58,13 +83,13 @@ Same toolchain as upstream (Morphe Desktop 2.2.0+ with JDK 21, or Gradle + the A
 .\gradlew.bat buildAndroid
 ```
 
-The bundle is `patches/build/libs/patches-<version>.mpp`. Apply it to the original Google Maps (Android Automotive) **26.11.300005.E** (version code `1068917791`, minSdk 32, arm64) in Morphe Desktop. Only that exact APK can be patched.
+The bundle is `patches/build/libs/patches-<version>.mpp`. Apply it in Morphe Desktop to the original Google Maps (Android Automotive) **26.11.300005.E** (version code `1068917791`, minSdk 32, arm64). Only that exact APK can be patched.
 
 ## What works, and what still needs on-car tuning
 
 **Exact (standard properties):** battery SOC and vehicle speed on the map; floating-window gear gate; outside temperature; range; charge detection.
 
-**Approximate (phase 2):** battery-on-arrival and charging-stop planning still use the upstream *fallback* energy model (the detailed energy tables are BYD-specific). The starting SOC is correct; the consumption forecast is a stand-in until an AAOS energy model is added. `ZeekrEnergyReader` logs the first raw reads (`levelWh`, `capWh`, `odoKm`) so the Wh/km scaling can be confirmed on the car:
+**Approximate (phase 2):** battery-on-arrival and charging-stop planning still use the upstream *fallback* energy model (the energy tables are BYD-specific). The starting SOC is correct; the consumption forecast is a stand-in until an AAOS energy model is added. `ZeekrEnergyReader` logs the first raw reads (`levelWh`, `capWh`, `odoKm`) so the Wh/km scaling can be confirmed:
 
 ```
 adb shell "logcat -d | grep -E 'MorpheZeekrCar|MorpheZeekrBattery|MorpheBydBattery'"
