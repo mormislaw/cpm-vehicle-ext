@@ -44,8 +44,10 @@ public final class MapsUnits {
     }
 
     /**
-     * Injection point: Maps picks the unit of a distance: the car's own unit setting [setting] (null without one, always
-     * on these cars), else the unit [given] with the distance (null without one). Any thread, often: cheap, never throws.
+     * Injection point: Maps picks the unit of a distance: the car's own unit setting [setting], else the unit [given]
+     * with the distance (null without one). On Zeekr MapsUnitsHooks nulls [setting] (the head unit reports MILE in
+     * DISTANCE_DISPLAY_UNITS; we ignore it and follow the route/locale), so [setting] arrives null here. Any thread,
+     * often: cheap, never throws.
      */
     public static void picked(Object setting, Object given) {
         Object unit = setting != null ? setting : given;

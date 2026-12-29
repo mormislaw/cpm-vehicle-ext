@@ -14,12 +14,18 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.util.logging.Logger
 
 // Miles or kilometres as Maps shows them, part of the BYD battery patch (its dialog and the speed on the map). One class
-// of Maps writes every distance text, and one of its methods picks the unit: the car's own setting (a car property these
-// cars do not have), else the unit that came with the distance, else the language's. The hook gives the first two to
-// MapsUnits as the method starts and changes nothing.
+// of Maps writes every distance text, and one of its methods picks the unit: the car's own setting, else the unit that
+// came with the distance, else the language's. The hook gives the first two to MapsUnits.
 //   300005.E: qbi (its c(String) reads the language's "imperial" / "imperial_yards"), b(aisu) picks, h(sup) reads the
 //   car's setting; aisu is the unit (KILOMETERS, MILES, MILES_YARDS, REGIONAL).
 // Required: a missing anchor, an ambiguity or an unknown layout fails the patch.
+//
+// ZEEKR FIX (2026-12-29): the upstream comment assumed "a car property these cars do not have", but the Zeekr head unit
+// DOES expose AAOS DISTANCE_DISPLAY_UNITS (0x11400600) and reports MILE (36) even though its dashboard and the system
+// locale (pl-PL) are metric. Maps reads that car setting FIRST, so it showed miles/mph everywhere. We null the car
+// setting right after Maps reads it, so Maps falls through to the unit that came with the distance (Google returns it by
+// the route's country) and then the language — metric in Poland. The null is passed to MapsUnits.picked too, so the
+// speed/battery pill stays consistent with what Maps shows.
 
 private const val MAPS_UNITS_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/MapsUnits;"
 private val LANGUAGE_UNITS = listOf("imperial", "imperial_yards")
@@ -67,9 +73,14 @@ internal fun BytecodePatchContext.followMapsUnits() {
     ) {
         throw PatchException("Unexpected start of $pick")
     }
+    // Force the car setting to null (ignore the car's MILE unit), then observe. The following if-on-setting then takes
+    // the "no car setting" branch, so Maps uses the distance's own unit / the language (metric for pl-PL).
     mutableMethodOf(pick).addInstructions(
         read + 2,
-        "invoke-static { v$setting, v$given }, $MAPS_UNITS_CLASS->picked(Ljava/lang/Object;Ljava/lang/Object;)V",
+        """
+            const/4 v$setting, 0x0
+            invoke-static { v$setting, v$given }, $MAPS_UNITS_CLASS->picked(Ljava/lang/Object;Ljava/lang/Object;)V
+        """,
     )
-    mapsUnitsLogger.info("Maps' units: $pick at ${read + 2}, setting v$setting, given v$given")
+    mapsUnitsLogger.info("Maps' units: $pick at ${read + 2}, car setting v$setting nulled (follow route/locale), given v$given")
 }
