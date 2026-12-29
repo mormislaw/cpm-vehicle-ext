@@ -36,6 +36,12 @@ for %%P in (%PERMS%) do (
   %ADB% shell pm grant %PKG% %%P 2>nul
 )
 
+rem "Display over other apps" (SYSTEM_ALERT_WINDOW), needed by the Floating Maps
+rem window so it can show over the camera, Home or another app during guidance.
+rem It is an appops permission, not a pm-grant one, so set it here.
+echo appops set SYSTEM_ALERT_WINDOW allow
+%ADB% shell appops set %PKG% SYSTEM_ALERT_WINDOW allow 2>nul
+
 echo.
 echo === Verify (every car permission should show granted=true for the driver user) ===
 rem Filter on the device (grep), so the result is a few small lines that survive the

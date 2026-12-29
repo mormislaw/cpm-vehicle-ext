@@ -83,7 +83,7 @@ If a head unit marks any of these `signature|privileged` instead of `dangerous`,
 These steps are the AAOS equivalent of upstream's setup (see [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md) for the original BYD instructions). Full head-unit walkthrough: [docs/install-aaos.md](docs/install-aaos.md).
 
 1. **Morphe MicroG** — install [Morphe MicroG 8.0.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.1) (arm64). Open it; it provides the Google services Maps talks to.
-2. **Grant the car permissions** — run [`tools\grant-car-permissions.bat`](tools/grant-car-permissions.bat) once (see the section above) so speed/battery/gear reads work.
+2. **Grant the car permissions** — run [`tools\grant-car-permissions.bat`](tools/grant-car-permissions.bat) once (see the section above) so speed/battery/gear reads work. It also enables **Display over other apps** (`SYSTEM_ALERT_WINDOW`), which the Floating Maps window needs.
 3. **Browsing without a Google account** — thanks to the identity-header patch, the map, search and navigation load with **no Google sign-in**. You only need to sign in to MicroG for the account-bound features below.
 4. **Voice guidance** — install [Google TTS for MicroG](https://github.com/fangkampanat/google-tts-microg) and download the voices, or the patch falls back to the head unit's own TTS.
 5. **Voice search** (optional) — if you keep the *Voice search button* patch, also install the companion **Maps Voice** app so the mic works, and make sure a speech recognizer (Google's Speech Services / Google TTS, with a downloaded language) is present:
