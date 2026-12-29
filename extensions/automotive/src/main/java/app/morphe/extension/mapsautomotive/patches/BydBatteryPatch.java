@@ -733,9 +733,16 @@ public final class BydBatteryPatch {
                 if (reader instanceof BydEnergyReader) readingAllowed();
                 // Data only (the learning windows' speed, the standing drain, DiLink 5's drive records): never decides a reading.
                 sample.gpsKmh = BydAltitude.speedKmh(context);
-                toKilometres(sample);
-                MapsUnits.store(context);
-                publish(sample);
+                if (reader instanceof ZeekrEnergyReader) {
+                    // Zeekr: no reliable pack Wh, so Maps' energy model is not built. The displayed state of charge and
+                    // speed (the map pill) are fed straight from the sample, without the BYD energy pipeline.
+                    lastSampleAt = SystemClock.elapsedRealtime();
+                    lastSoc = sample.soc;
+                } else {
+                    toKilometres(sample);
+                    MapsUnits.store(context);
+                    publish(sample);
+                }
                 failures = 0;
                 // BYD's trip log, once a day after the table is chosen: the file with the storage permission (DiLink 3)
                 // at once, else the car's ADB without asking, TRIP_LOG_ADB_DELAY_MS later (quietTripLog). Neither: the
@@ -4231,7 +4238,9 @@ public final class BydBatteryPatch {
     /** For the speed on the map: the car's display speed, km/h, one BYD SDK call on the caller's thread; NaN when unknown. */
     static double speedKmh() {
         BydBatterySource source = reader;
-        return source instanceof BydEnergyReader ? ((BydEnergyReader) source).speedKmh() : Double.NaN;
+        if (source instanceof BydEnergyReader) return ((BydEnergyReader) source).speedKmh();
+        if (source instanceof ZeekrEnergyReader) return ((ZeekrEnergyReader) source).speedKmh();
+        return Double.NaN;
     }
 
     private static boolean startsByd(String value) {
