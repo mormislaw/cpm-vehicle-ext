@@ -26,7 +26,7 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 
 ## What each patch does
 
-23 patches, all against Google Maps Android Automotive **26.11.300005.E**. This fork **removed the six BYD-only patches** from upstream v0.3.1 (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster) — they need BYD hardware and do nothing on an AAOS head unit. Legend for the last column:
+24 patches, all against Google Maps Android Automotive **26.11.300005.E**. This fork **removed the six BYD-only patches** from upstream v0.3.1 (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster) — they need BYD hardware and do nothing on an AAOS head unit. Legend for the last column:
 **✅ generic** — works on AAOS as-is · **🔧 fork** — works through this fork's AAOS vehicle-data layer.
 
 | Patch | What it does | On AAOS / Zeekr |
@@ -44,6 +44,7 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | **Send to car** | Phone Maps sends a trip to the head unit through MicroG; navigation can start by itself after 10 s. Adds a Send-to-car Settings row. | ✅ |
 | **Google account switch** | Choose which MicroG account Maps uses; also switchable by a signed app or adb broadcast. | ✅ |
 | **Hide account button** | Hides the Google account avatar in the search bar and the switcher it opens; change the account in Settings instead. | ✅ |
+| **Hide the report launcher icon** | Keeps only one Maps icon on the home screen by hiding the "Report" launcher icon the problem report adds. The report screen stays reachable from the "Report a problem" row in Maps' Settings and from the crash notification. | ✅ |
 | **Charging networks and station details** | Turns on network filtering, the networks a station takes and how to find the charger — where Google has the data. | ✅ |
 | **Smooth arrow** | Stops the arrow jumping back; it aims at where the car is now, not a late fix. | ✅ |
 | **Stuck position fix** | Keeps Maps from starting at the last-parked place when a good GPS fix exists. | ✅ |
@@ -93,6 +94,8 @@ These steps are the AAOS equivalent of upstream's setup (see [docs/UPSTREAM-READ
    ```
 
    See [companion/mapsvoice/README.md](companion/mapsvoice/README.md) for why it carries the Google package name.
+
+6. **One Maps icon** — with the *Hide the report launcher icon* patch, only the "Maps" icon is on the home screen. The problem report is still there, in Maps' **Settings → Report a problem** (and the crash notification opens it after a crash). Turn the patch off if you want the separate "Report" launcher icon back.
 
 **Account-bound features** (need a Google account signed in to Morphe MicroG — Maps uses the same one):
 

@@ -69,6 +69,12 @@ public final class SafeMode {
             TTS_WARMUP, WINDOW_REFRESH, SETTINGS_ROWS);
     /** Must match the activity's process in the patch. */
     static final String REPORT_PROCESS_SUFFIX = ":morphe_report";
+    /**
+     * Marker feature (no switch, not in {@link #FEATURES}): when the hide-report-launcher patch is in the
+     * APK, the problem report's launcher icon stays hidden. The report screen is still reachable from its
+     * Settings row and the crash notification. See ReportPatch#setLauncherEntry and ReportPatch#reportPlace.
+     */
+    static final String HIDE_REPORT_LAUNCHER = "hide_report_launcher";
     static final int CRASH_LIMIT = 2;
     static final long CRASH_WINDOW_MS = 10 * 60 * 1000;
     private static final int MAX_CRASH_RECORDS = 10;

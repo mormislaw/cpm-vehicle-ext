@@ -132,13 +132,19 @@ public final class ReportPatch {
      */
     private static void setLauncherEntry(Context context) {
         try {
-            boolean on = !BydBatteryPatch.tsAdapterCar();
+            // Off on a TS car adapter (one entry per app, kept from install), and off when the
+            // hide-report-launcher patch is in the APK (a single Maps icon on the home screen); the
+            // Settings row and the crash notification still open the report, which is why they start
+            // ReportActivity directly and never the alias.
+            boolean hidden = SafeMode.included(SafeMode.HIDE_REPORT_LAUNCHER);
+            boolean on = !BydBatteryPatch.tsAdapterCar() && !hidden;
             PackageManager manager = context.getPackageManager();
             ComponentName entry = new ComponentName(context, LAUNCHER_ENTRY);
             int state = on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
             if (manager.getComponentEnabledSetting(entry) == state) return;
             manager.setComponentEnabledSetting(entry, state, PackageManager.DONT_KILL_APP);
-            ReportLog.i(TAG, "Report launcher entry " + (on ? "on" : "off (TS car adapter, one entry per app)"));
+            ReportLog.i(TAG, "Report launcher entry " + (on ? "on"
+                    : hidden ? "off (hidden by patch; report is in Settings)" : "off (TS car adapter, one entry per app)"));
         } catch (Throwable error) {
             ReportLog.w(TAG, "launcher entry not set", error);
         }
@@ -150,7 +156,9 @@ public final class ReportPatch {
      * cannot be read.
      */
     static String reportPlace(Context context, boolean thai) {
-        if (!BydBatteryPatch.tsAdapterCar()) {
+        // The launcher icon, where there is one; otherwise Settings > Report a problem (TS car adapter, or
+        // the hide-report-launcher patch, both of which keep the icon off).
+        if (!BydBatteryPatch.tsAdapterCar() && !SafeMode.included(SafeMode.HIDE_REPORT_LAUNCHER)) {
             String name = reportName(context);
             if (name != null) return name;
         }
