@@ -21,11 +21,12 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | `extensions/.../patches/MapsSignatureSpoof.java` | supplies those genuine header values at runtime |
 | `patches/.../MapsVoiceButtonPatch.kt` | forces Maps' voice-search mic visible (Google hides it with no Google app installed); pairs with the companion app below |
 | `companion/mapsvoice/` | standalone **"Maps Voice"** app that claims Maps' voice-proxy intent and runs the head unit's speech recognizer → search (see [companion/mapsvoice/README.md](companion/mapsvoice/README.md)) |
+| `patches/.../HideAccountButtonPatch.kt` + `extensions/.../MapsUi.java` | hides the Google account avatar in the search bar (and the switcher it opens); the account is chosen in Settings instead |
 | `AppLanguage.java` | language chooser offers System / English / **Polish** instead of Thai |
 
 ## What each patch does
 
-22 patches, all against Google Maps Android Automotive **26.11.300005.E**. This fork **removed the six BYD-only patches** from upstream v0.3.1 (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster) — they need BYD hardware and do nothing on an AAOS head unit. Legend for the last column:
+23 patches, all against Google Maps Android Automotive **26.11.300005.E**. This fork **removed the six BYD-only patches** from upstream v0.3.1 (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster) — they need BYD hardware and do nothing on an AAOS head unit. Legend for the last column:
 **✅ generic** — works on AAOS as-is · **🔧 fork** — works through this fork's AAOS vehicle-data layer.
 
 | Patch | What it does | On AAOS / Zeekr |
@@ -42,6 +43,7 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | **Voice search button** | Shows the voice-search mic in the search bar (Google hides it with no Google app installed) and runs the head unit's speech recognizer via the companion "Maps Voice" app to search what you say. Needs that app installed. | 🔧 companion app |
 | **Send to car** | Phone Maps sends a trip to the head unit through MicroG; navigation can start by itself after 10 s. Adds a Send-to-car Settings row. | ✅ |
 | **Google account switch** | Choose which MicroG account Maps uses; also switchable by a signed app or adb broadcast. | ✅ |
+| **Hide account button** | Hides the Google account avatar in the search bar and the switcher it opens; change the account in Settings instead. | ✅ |
 | **Charging networks and station details** | Turns on network filtering, the networks a station takes and how to find the charger — where Google has the data. | ✅ |
 | **Smooth arrow** | Stops the arrow jumping back; it aims at where the car is now, not a late fix. | ✅ |
 | **Stuck position fix** | Keeps Maps from starting at the last-parked place when a good GPS fix exists. | ✅ |
