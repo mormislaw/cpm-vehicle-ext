@@ -167,8 +167,10 @@ internal object IncludedFeatures {
 val automotiveMicroGPatch = bytecodePatch(
     name = "Google Maps Automotive for MicroG",
     description = "Runs Google Maps for Android Automotive on Android 10 with Morphe MicroG 8.0.1, named " +
-        "\"$DEFAULT_APP_NAME\" unless the App name option says otherwise. Adds display size, language, driver side and day/night color settings, " +
-        "a problem report, an update check and a safe mode. The cluster map uses the main map's colors and satellite layer.",
+        "\"$DEFAULT_APP_NAME\" unless the App name option says otherwise. Spoofs the genuine Google Maps identity in the " +
+        "request headers so maps and search load without a Google sign-in. Adds display size, language, driver side and " +
+        "day/night color settings, a problem report, an update check and a safe mode. The cluster map uses the main map's " +
+        "colors and satellite layer.",
     default = true,
 ) {
     compatibleWith(compatibility)
@@ -187,6 +189,15 @@ val automotiveMicroGPatch = bytecodePatch(
         patchLocationServiceAction()
         patchExtensionRuntime()
         patchAvailabilityChecks()
+        // Rewrite the X-Android-Package / X-Android-Cert request headers to the genuine Google Maps identity, so Maps
+        // loads map and search data without a Google sign-in (ported from the phone gmaps-patches). Best-effort: a
+        // request layout the scanner does not recognise is logged and skipped rather than failing the whole patch.
+        try {
+            patchMapsIdentityHeaders()
+        } catch (error: Throwable) {
+            Logger.getLogger("app.morphe.patches.mapsautomotive.AutomotiveMicroGPatch")
+                .warning("Maps identity headers not applied; Maps may still need a Google sign-in: $error")
+        }
         patchPatchesReleaseVersion()
         injectExtensionContext()
         injectGmsCoreCheck()

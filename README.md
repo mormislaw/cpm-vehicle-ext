@@ -17,6 +17,8 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | `extensions/.../patches/ZeekrGear.java` + change in `BydGear.java` | `GEAR_SELECTION` (standard `VehicleGear` bit flags P=4, R=2, N=1, D=8) mapped to the existing gear constants |
 | `BydBatteryPatch.java` | activates on `isByd() \|\| isZeekr()`; on AAOS the reader is `ZeekrEnergyReader`, on by default |
 | `AutomotiveMicroGPatch.kt` (`patchManifest`) | declares the five car permissions + `uses-library android.car` (`required="false"`) |
+| `patches/.../MapsIdentityHeadersPatch.kt` + `MapsIdentityHeaderScanner.kt` | rewrites the `X-Android-Package` / `X-Android-Cert` request headers back to the genuine Google Maps package + cert, so Google's API accepts the app **without a Google sign-in** (ported from the phone `gmaps-patches`) |
+| `extensions/.../patches/MapsSignatureSpoof.java` | supplies those genuine header values at runtime |
 | `AppLanguage.java` | language chooser offers System / English / **Polish** instead of Thai |
 
 ## What each patch does
@@ -26,7 +28,7 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 
 | Patch | What it does | On AAOS / Zeekr |
 |---|---|---|
-| **Google Maps Automotive for MicroG** | The core patch: runs AAOS Google Maps with Morphe MicroG; app named "Maps"; adds display size, language, driver side and day/night settings, a problem report, an update check and safe mode. | ✅ |
+| **Google Maps Automotive for MicroG** | The core patch: runs AAOS Google Maps with Morphe MicroG; app named "Maps"; adds display size, language, driver side and day/night settings, a problem report, an update check and safe mode. Also spoofs the genuine Google Maps identity in the request headers, so maps and search load **without a Google sign-in**. | ✅ |
 | **Battery icon** | Battery on arrival and at chargers shown as a horizontal battery with the % inside (green/yellow/red). When the car reports it, the map also shows the car's speed and battery in a corner. | 🔧 speed/battery on map via fork; icon ✅ |
 | **Vehicle battery (EV)** | Feeds the traction battery into Maps' EV routing (battery on arrival, chargers, charging stops). **On AAOS this is where the fork plugs in** — the battery source is `ZeekrEnergyReader` (CarPropertyManager), on by default. | 🔧 fork (SOC exact; arrival forecast = fallback model) |
 | **Floating Maps window** | A small window (next turn, map, arrival time) during guidance when the camera, another app or Home covers Maps. Opens only in D; comes back 30 s after P/R/N. | 🔧 gear gate via `ZeekrGear`; window ✅ |
@@ -69,6 +71,21 @@ tools\grant-car-permissions.bat [adb-serial]
 ```
 
 If a head unit marks any of these `signature|privileged` instead of `dangerous`, `pm grant` prints *"not a changeable permission type"* — that unit needs the priv-app route instead.
+
+## Setup after install
+
+These steps are the AAOS equivalent of upstream's setup (see [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md) for the original BYD instructions). Full head-unit walkthrough: [docs/install-aaos.md](docs/install-aaos.md).
+
+1. **Morphe MicroG** — install [Morphe MicroG 8.0.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.1) (arm64). Open it; it provides the Google services Maps talks to.
+2. **Grant the car permissions** — run [`tools\grant-car-permissions.bat`](tools/grant-car-permissions.bat) once (see the section above) so speed/battery/gear reads work.
+3. **Browsing without a Google account** — thanks to the identity-header patch, the map, search and navigation load with **no Google sign-in**. You only need to sign in to MicroG for the account-bound features below.
+4. **Voice guidance** — install [Google TTS for MicroG](https://github.com/fangkampanat/google-tts-microg) and download the voices, or the patch falls back to the head unit's own TTS.
+
+**Account-bound features** (need a Google account signed in to Morphe MicroG — Maps uses the same one):
+
+- **Send to car** — in Morphe MicroG, turn **ON** *Cloud messaging* and keep *Device registration* on. Then, on your phone's Google Maps (signed in to the **same** Google account), "Send to car" pushes the trip to the head unit; navigation starts by itself after 10 s (the **Send to car** row in Maps' Settings turns the auto-start off). If the head unit sleeps Maps, keep Maps out of any "disable autostart" list so the push can wake it.
+- **Home and Work shortcuts** and **Battery on the phone** (Maps sends this car's SOC/energy model to your account so phone Maps can show it) also use that account.
+- **Account switch** — change which MicroG account Maps uses from Maps' Settings (also switchable by a signed app or adb broadcast).
 
 ## Build
 
