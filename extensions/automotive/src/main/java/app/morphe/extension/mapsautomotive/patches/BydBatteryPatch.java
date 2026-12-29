@@ -220,8 +220,8 @@ public final class BydBatteryPatch {
     // native fit in Maps (its EV routing is for BEVs), so the EV model treats the traction pack as a BEV.
     private static final String KEY_ZEEKR_EV = "zeekr_ev_model";
     private static final String KEY_ZEEKR_CAPACITY_WH = "zeekr_capacity_wh";
-    private static final int[] ZEEKR_CAPACITIES_WH = {60000, 70000, 80000, 90000};
-    private static final int DEFAULT_ZEEKR_CAPACITY_WH = 70000;
+    private static final int DEFAULT_ZEEKR_CAPACITY_WH = 70000;              // 70 kWh catalogue (Zeekr 9X)
+    private static final int MIN_ZEEKR_CAPACITY_WH = 1000, MAX_ZEEKR_CAPACITY_WH = 250000; // 1..250 kWh, typed in
     /** Two readings at most this far apart are consecutive (one poll and a late one), so a change between them is a step. */
     private static final long STEP_GAP_MS = 25000;
     /** Whole percents driven through before their mean energy replaces the reading's own average. */
@@ -2374,10 +2374,10 @@ public final class BydBatteryPatch {
         // Charging stops Maps adds by itself (ChargingStops): "Maps adds them", then "Don't add".
         private final TextView[] stopsChips = new TextView[2];
         private TextView stopsCaption;
-        // Zeekr drive-type card (per-car setting): the mode segments, the capacity chips and the caption.
+        // Zeekr drive-type card (per-car setting): the mode segments, a typed-in capacity field and the caption.
         private final LinearLayout zeekrCard, zeekrCapacityRow;
         private final TextView[] zeekrModeSegs = new TextView[2];
-        private final TextView[] zeekrCapChips = new TextView[ZEEKR_CAPACITIES_WH.length];
+        private final android.widget.EditText zeekrCapacityInput;
         private final TextView zeekrCaption;
         private int paintedChargingStop = -1, paintedDestination = -1, paintedStops = -1;
         // The car's fastest DC charging (BydDcCharging): Auto, then kW; only while its switch is on.
@@ -2622,20 +2622,38 @@ public final class BydBatteryPatch {
                 zeekrModeSegs[i] = seg;
             }
             zeekrCard.addView(zeekrModeRow);
+            // The pack capacity in kWh, typed in (a plug-in hybrid's exact pack is the owner's to enter).
             zeekrCapacityRow = horizontal();
-            for (int i = 0; i < ZEEKR_CAPACITIES_WH.length; i++) {
-                final int wh = ZEEKR_CAPACITIES_WH[i];
-                TextView chip = text(15, primary, false);
-                chip.setGravity(Gravity.CENTER);
-                chip.setMinHeight(px(48));
-                chip.setPadding(px(8), px(4), px(8), px(4));
-                chip.setText((wh / 1000) + " kWh");
-                chip.setOnClickListener(view -> selectZeekrCapacity(wh));
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                params.setMargins(i == 0 ? 0 : px(8), px(8), 0, px(4));
-                zeekrCapacityRow.addView(chip, params);
-                zeekrCapChips[i] = chip;
-            }
+            TextView capLabel = text(15, primary, false);
+            capLabel.setText(thai ? "ความจุแบต" : "Pack capacity");
+            zeekrCapacityRow.addView(capLabel, wrap());
+            zeekrCapacityInput = new android.widget.EditText(themed);
+            zeekrCapacityInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            zeekrCapacityInput.setTextColor(primary);
+            zeekrCapacityInput.setTextSize(16);
+            zeekrCapacityInput.setGravity(Gravity.END);
+            zeekrCapacityInput.setSingleLine(true);
+            zeekrCapacityInput.setHint("70");
+            zeekrCapacityInput.setHintTextColor(secondary);
+            zeekrCapacityInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+            zeekrCapacityInput.setPadding(px(8), px(8), px(8), px(8));
+            zeekrCapacityInput.setOnEditorActionListener((view, actionId, event) -> {
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                    commitZeekrCapacity();
+                    view.clearFocus();
+                    return true;
+                }
+                return false;
+            });
+            zeekrCapacityInput.setOnFocusChangeListener((view, hasFocus) -> {
+                if (!hasFocus) commitZeekrCapacity();
+            });
+            LinearLayout.LayoutParams capParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            capParams.setMarginStart(px(8));
+            zeekrCapacityRow.addView(zeekrCapacityInput, capParams);
+            TextView capUnit = text(16, secondary, false);
+            capUnit.setText("kWh");
+            zeekrCapacityRow.addView(capUnit, after());
             zeekrCard.addView(zeekrCapacityRow);
             zeekrCaption = text(14, secondary, false);
             zeekrCaption.setLineSpacing(0, 1.2f);
@@ -3435,21 +3453,27 @@ public final class BydBatteryPatch {
             ReportBuilder.saveSnapshot(host.getApplicationContext(), true);
         }
 
-        // Zeekr drive-type card: the mode segments, the capacity chips (only for the EV model) and the caption.
+        // Zeekr drive-type card: the mode segments, the typed-in capacity (only for the EV model) and the caption.
         private void paintZeekr() {
             boolean ev = zeekrEvModel(host);
             M3.segment(zeekrModeSegs[0], colors, !ev, true, false);
             M3.segment(zeekrModeSegs[1], colors, ev, false, true);
             show(zeekrCapacityRow, ev);
-            int cap = zeekrCapacityWh(host);
-            for (int i = 0; i < zeekrCapChips.length; i++) {
-                M3.chip(zeekrCapChips[i], colors, ZEEKR_CAPACITIES_WH[i] == cap);
-            }
+            // Do not fight the owner while typing; only reflect the stored value when the field is not focused.
+            if (ev && !zeekrCapacityInput.hasFocus()) paintZeekrCapacityText();
             zeekrCaption.setText(ev
                     ? (thai ? "Maps แสดงแบตเมื่อไปถึงจากความจุนี้ (ประมาณ ไม่รวมน้ำมัน)"
                     : "Maps shows battery on arrival from this capacity (approximate; the fuel range is not counted).")
                     : (thai ? "แสดงเฉพาะแบตและความเร็วบนแผนที่ ไม่มีการพยากรณ์เส้นทางของ Maps"
                     : "Battery and speed on the map only; no Maps route forecast."));
+        }
+
+        // The stored capacity as text (a whole number of kWh, or one decimal), set only when it differs so the cursor
+        // is left alone.
+        private void paintZeekrCapacityText() {
+            int wh = zeekrCapacityWh(host);
+            String text = wh % 1000 == 0 ? Integer.toString(wh / 1000) : String.format(Locale.ROOT, "%.1f", wh / 1000.0);
+            if (!text.contentEquals(zeekrCapacityInput.getText())) zeekrCapacityInput.setText(text);
         }
 
         private void selectZeekrMode(boolean ev) {
@@ -3459,11 +3483,23 @@ public final class BydBatteryPatch {
             ReportBuilder.saveSnapshot(host.getApplicationContext(), true);
         }
 
-        private void selectZeekrCapacity(int wh) {
-            host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(KEY_ZEEKR_CAPACITY_WH, wh).apply();
-            ReportLog.i(TAG, "Zeekr capacity " + (wh / 1000) + " kWh");
+        // Parse the typed kWh, clamp to 1..250 kWh, store it; an empty or bad entry just restores the shown value.
+        private void commitZeekrCapacity() {
+            try {
+                String entry = zeekrCapacityInput.getText().toString().trim().replace(',', '.');
+                if (!entry.isEmpty()) {
+                    double kwh = Double.parseDouble(entry);
+                    int wh = (int) Math.round(kwh * 1000);
+                    wh = Math.max(MIN_ZEEKR_CAPACITY_WH, Math.min(MAX_ZEEKR_CAPACITY_WH, wh));
+                    host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(KEY_ZEEKR_CAPACITY_WH, wh).apply();
+                    ReportLog.i(TAG, "Zeekr capacity " + wh / 1000.0 + " kWh");
+                    ReportBuilder.saveSnapshot(host.getApplicationContext(), true);
+                }
+            } catch (Throwable error) {
+                ReportLog.w(TAG, "capacity entry ignored", error);
+            }
+            paintZeekrCapacityText();
             update();
-            ReportBuilder.saveSnapshot(host.getApplicationContext(), true);
         }
 
         // The main view, only while Maps does not get the adjusted model: its values are not ready, or building it failed.
@@ -4324,12 +4360,11 @@ public final class BydBatteryPatch {
         }
     }
 
-    /** Zeekr: the catalogue pack capacity in Wh the EV model uses (one of {@link #ZEEKR_CAPACITIES_WH}; default 70 kWh). */
+    /** Zeekr: the catalogue pack capacity in Wh the EV model uses (typed in, clamped to 1..250 kWh; default 70 kWh). */
     static int zeekrCapacityWh(Context context) {
         try {
             int wh = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(KEY_ZEEKR_CAPACITY_WH, DEFAULT_ZEEKR_CAPACITY_WH);
-            for (int preset : ZEEKR_CAPACITIES_WH) if (preset == wh) return wh;
-            return DEFAULT_ZEEKR_CAPACITY_WH;
+            return Math.max(MIN_ZEEKR_CAPACITY_WH, Math.min(MAX_ZEEKR_CAPACITY_WH, wh));
         } catch (Throwable error) {
             return DEFAULT_ZEEKR_CAPACITY_WH;
         }
