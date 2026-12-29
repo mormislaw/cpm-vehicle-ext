@@ -31,7 +31,7 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 
 | Patch | What it does | On AAOS / Zeekr |
 |---|---|---|
-| **Google Maps Automotive for MicroG** | The core patch: runs AAOS Google Maps with Morphe MicroG; app named "Maps"; adds display size, language, driver side and day/night settings, a problem report, an update check and safe mode. Also spoofs the genuine Google Maps identity in the request headers, so maps and search load **without a Google sign-in**. | ✅ |
+| **Google Maps Automotive for MicroG** | The core patch: runs AAOS Google Maps with Morphe MicroG; app named "Maps"; adds display size, language, driver side and day/night settings, a problem report and safe mode. Also spoofs the genuine Google Maps identity in the request headers, so maps and search load **without a Google sign-in**. | ✅ |
 | **Battery icon** | Battery on arrival and at chargers shown as a horizontal battery with the % inside (green/yellow/red). When the car reports it, the map also shows the car's speed and battery in a corner. | 🔧 speed/battery on map via fork; icon ✅ |
 | **Vehicle battery (EV)** | Feeds the traction battery into Maps' EV routing (battery on arrival, chargers, charging stops). **On AAOS this is where the fork plugs in** — the battery source is `ZeekrEnergyReader` (CarPropertyManager), on by default. | 🔧 fork (SOC exact; arrival forecast = fallback model) |
 | **Floating Maps window** | A small window (next turn, map, arrival time) during guidance when the camera, another app or Home covers Maps. Opens only in D; comes back 30 s after P/R/N. | 🔧 gear gate via `ZeekrGear`; window ✅ |

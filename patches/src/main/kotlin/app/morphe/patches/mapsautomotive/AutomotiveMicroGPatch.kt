@@ -169,7 +169,7 @@ val automotiveMicroGPatch = bytecodePatch(
     description = "Runs Google Maps for Android Automotive on Android 10 with Morphe MicroG 8.0.1, named " +
         "\"$DEFAULT_APP_NAME\" unless the App name option says otherwise. Spoofs the genuine Google Maps identity in the " +
         "request headers so maps and search load without a Google sign-in. Adds display size, language, driver side and " +
-        "day/night color settings, a problem report, an update check and a safe mode. The cluster map uses the main map's " +
+        "day/night color settings, a problem report and a safe mode. The cluster map uses the main map's " +
         "colors and satellite layer.",
     default = true,
 ) {
@@ -227,7 +227,9 @@ val automotiveMicroGPatch = bytecodePatch(
     }
 
     finalize {
-        addSettingsRows(IncludedFeatures.settingsRows + MICROG_REMINDERS_CLASS + REPORT_CLASS + UPDATE_CHECK_CLASS)
+        // Update check removed from this fork: no "Update check" row in Settings, no update row in the
+        // report screen and no background check (ReportPatch). UPDATE_CHECK_CLASS left declared but unused.
+        addSettingsRows(IncludedFeatures.settingsRows + MICROG_REMINDERS_CLASS + REPORT_CLASS)
         startSafeMode()
         writeIncludedFeatures(IncludedFeatures.features)
     }

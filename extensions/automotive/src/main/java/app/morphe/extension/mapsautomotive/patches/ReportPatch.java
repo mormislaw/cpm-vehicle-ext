@@ -113,7 +113,7 @@ public final class ReportPatch {
             Utils.runOnBackgroundThread(() -> ReportDiagnostics.logStart(context));
             SendToCarStatus.refreshAfterStart(context);
             SendToCarPush.install(context);
-            UpdateCheck.start(context);
+            // Update check removed from this fork (no update UI); no background version check.
             MainWatchdog.start();
             StartLogcat.start(context);
             Utils.runOnBackgroundThread(() -> setLauncherEntry(context));
@@ -362,7 +362,7 @@ public final class ReportPatch {
             content.addView(row);
         }
         content.addView(views.divider());
-        addUpdateRow(host, views, content, thai);
+        // Update row removed from this fork (no update check).
         addGitHubRow(host, views, content, thai);
         addFeatures(host, views, content, thai);
     }
