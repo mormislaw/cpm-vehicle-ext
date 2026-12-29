@@ -215,6 +215,13 @@ public final class BydBatteryPatch {
     private static final String KEY_RANGE_TARGET = "speed_range_target";
     /** The last whole-percent step of SOC ({@link BydSocFraction}): the percent entered, its energy, the direction. */
     private static final String KEY_STEP_SOC = "soc_step", KEY_STEP_WH = "soc_step_wh", KEY_STEP_DOWN = "soc_step_down";
+    // Zeekr drive type (set per car in the Vehicle battery dialog): false (default) = the pill only (battery and speed
+    // on the map); true = also feed Maps' battery-on-arrival model, from KEY_ZEEKR_CAPACITY_WH. A plug-in hybrid has no
+    // native fit in Maps (its EV routing is for BEVs), so the EV model treats the traction pack as a BEV.
+    private static final String KEY_ZEEKR_EV = "zeekr_ev_model";
+    private static final String KEY_ZEEKR_CAPACITY_WH = "zeekr_capacity_wh";
+    private static final int[] ZEEKR_CAPACITIES_WH = {60000, 70000, 80000, 90000};
+    private static final int DEFAULT_ZEEKR_CAPACITY_WH = 70000;
     /** Two readings at most this far apart are consecutive (one poll and a late one), so a change between them is a step. */
     private static final long STEP_GAP_MS = 25000;
     /** Whole percents driven through before their mean energy replaces the reading's own average. */
@@ -734,10 +741,22 @@ public final class BydBatteryPatch {
                 // Data only (the learning windows' speed, the standing drain, DiLink 5's drive records): never decides a reading.
                 sample.gpsKmh = BydAltitude.speedKmh(context);
                 if (reader instanceof ZeekrEnergyReader) {
-                    // Zeekr: no reliable pack Wh, so Maps' energy model is not built. The displayed state of charge and
-                    // speed (the map pill) are fed straight from the sample, without the BYD energy pipeline.
+                    // The pill (speed and battery on the map) always works straight from the sample.
                     lastSampleAt = SystemClock.elapsedRealtime();
                     lastSoc = sample.soc;
+                    // Per-car setting: with the EV model on, also feed Maps' battery-on-arrival. The pack energy comes
+                    // from the set catalogue capacity (the SOA bus gives no reliable Wh on this PHEV); the normal publish
+                    // then builds the model. Best-effort - a failure here never breaks the pill above.
+                    if (zeekrEvModel(context)) {
+                        sample.energy = sample.soc / 100.0 * zeekrCapacityWh(context) / 1000.0;
+                        try {
+                            publish(sample);
+                        } catch (Throwable modelError) {
+                            if (failures++ % 30 == 0) ReportLog.w(TAG, "Zeekr EV model skipped: " + BydEnergyReader.describe(modelError));
+                        }
+                    } else if (energyModel != null) {
+                        withdrawModel();
+                    }
                 } else {
                     toKilometres(sample);
                     MapsUnits.store(context);
@@ -2355,6 +2374,11 @@ public final class BydBatteryPatch {
         // Charging stops Maps adds by itself (ChargingStops): "Maps adds them", then "Don't add".
         private final TextView[] stopsChips = new TextView[2];
         private TextView stopsCaption;
+        // Zeekr drive-type card (per-car setting): the mode segments, the capacity chips and the caption.
+        private final LinearLayout zeekrCard, zeekrCapacityRow;
+        private final TextView[] zeekrModeSegs = new TextView[2];
+        private final TextView[] zeekrCapChips = new TextView[ZEEKR_CAPACITIES_WH.length];
+        private final TextView zeekrCaption;
         private int paintedChargingStop = -1, paintedDestination = -1, paintedStops = -1;
         // The car's fastest DC charging (BydDcCharging): Auto, then kW; only while its switch is on.
         private final TextView[] dcChips = new TextView[BydDcCharging.CHOICES_KW.length];
@@ -2573,6 +2597,51 @@ public final class BydBatteryPatch {
             loadChoices.addView(loadCaption);
             load.addView(loadChoices);
             content.addView(load, cardParams(8));
+
+            // Zeekr drive type (per car). The pill always shows the battery and speed; "EV model" also feeds Maps'
+            // battery-on-arrival from the set catalogue capacity. Shown only while the Zeekr reader runs.
+            zeekrCard = vertical();
+            M3.card(zeekrCard, colors);
+            zeekrCard.setPadding(px(20), px(16), px(20), px(16));
+            TextView zeekrTitle = text(16, primary, true);
+            zeekrTitle.setText(thai ? "ประเภทระบบขับเคลื่อน" : "Drive type");
+            zeekrCard.addView(zeekrTitle);
+            LinearLayout zeekrModeRow = horizontal();
+            String[] zeekrModeLabels = {thai ? "ระดับเท่านั้น" : "Levels only", thai ? "โมเดล EV" : "EV model"};
+            for (int i = 0; i < zeekrModeSegs.length; i++) {
+                final boolean ev = i == 1;
+                TextView seg = text(15, primary, false);
+                seg.setGravity(Gravity.CENTER);
+                seg.setMinHeight(px(48));
+                seg.setPadding(px(8), px(4), px(8), px(4));
+                seg.setText(zeekrModeLabels[i]);
+                seg.setOnClickListener(view -> selectZeekrMode(ev));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                params.setMargins(i == 0 ? 0 : -Math.max(1, px(1)), px(8), 0, px(4));
+                zeekrModeRow.addView(seg, params);
+                zeekrModeSegs[i] = seg;
+            }
+            zeekrCard.addView(zeekrModeRow);
+            zeekrCapacityRow = horizontal();
+            for (int i = 0; i < ZEEKR_CAPACITIES_WH.length; i++) {
+                final int wh = ZEEKR_CAPACITIES_WH[i];
+                TextView chip = text(15, primary, false);
+                chip.setGravity(Gravity.CENTER);
+                chip.setMinHeight(px(48));
+                chip.setPadding(px(8), px(4), px(8), px(4));
+                chip.setText((wh / 1000) + " kWh");
+                chip.setOnClickListener(view -> selectZeekrCapacity(wh));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                params.setMargins(i == 0 ? 0 : px(8), px(8), 0, px(4));
+                zeekrCapacityRow.addView(chip, params);
+                zeekrCapChips[i] = chip;
+            }
+            zeekrCard.addView(zeekrCapacityRow);
+            zeekrCaption = text(14, secondary, false);
+            zeekrCaption.setLineSpacing(0, 1.2f);
+            zeekrCaption.setPadding(0, px(8), 0, 0);
+            zeekrCard.addView(zeekrCaption);
+            content.addView(zeekrCard, cardParams(8));
 
             // BYD's trip log, once: only when Maps could not read it by itself (tripLogCardWanted).
             tripLogCard = vertical();
@@ -2895,6 +2964,11 @@ public final class BydBatteryPatch {
                         + (loadKg == 0 ? (thai ? " (รวมคนขับ)" : " (driver included)")
                         : " (" + grouped(file.fileMassKg) + " + " + loadKg + ")"));
             }
+
+            // Zeekr: the drive-type card, only while the Zeekr reader runs.
+            boolean zeekr = reader instanceof ZeekrEnergyReader;
+            show(zeekrCard, zeekr);
+            if (zeekr) paintZeekr();
 
             // The table is chosen with the first reading; until then nothing is known about the model.
             boolean fallback = energyFileChecked && file == null;
@@ -3358,6 +3432,37 @@ public final class BydBatteryPatch {
             ReportLog.i(TAG, "load " + preset + " kg, mass " + massKg(file) + " kg from the next reading");
             update();
             // A report opened right after the choice reads the main process's snapshot.
+            ReportBuilder.saveSnapshot(host.getApplicationContext(), true);
+        }
+
+        // Zeekr drive-type card: the mode segments, the capacity chips (only for the EV model) and the caption.
+        private void paintZeekr() {
+            boolean ev = zeekrEvModel(host);
+            M3.segment(zeekrModeSegs[0], colors, !ev, true, false);
+            M3.segment(zeekrModeSegs[1], colors, ev, false, true);
+            show(zeekrCapacityRow, ev);
+            int cap = zeekrCapacityWh(host);
+            for (int i = 0; i < zeekrCapChips.length; i++) {
+                M3.chip(zeekrCapChips[i], colors, ZEEKR_CAPACITIES_WH[i] == cap);
+            }
+            zeekrCaption.setText(ev
+                    ? (thai ? "Maps แสดงแบตเมื่อไปถึงจากความจุนี้ (ประมาณ ไม่รวมน้ำมัน)"
+                    : "Maps shows battery on arrival from this capacity (approximate; the fuel range is not counted).")
+                    : (thai ? "แสดงเฉพาะแบตและความเร็วบนแผนที่ ไม่มีการพยากรณ์เส้นทางของ Maps"
+                    : "Battery and speed on the map only; no Maps route forecast."));
+        }
+
+        private void selectZeekrMode(boolean ev) {
+            host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_ZEEKR_EV, ev).apply();
+            ReportLog.i(TAG, "Zeekr drive type: " + (ev ? "EV model" : "levels only"));
+            update();
+            ReportBuilder.saveSnapshot(host.getApplicationContext(), true);
+        }
+
+        private void selectZeekrCapacity(int wh) {
+            host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(KEY_ZEEKR_CAPACITY_WH, wh).apply();
+            ReportLog.i(TAG, "Zeekr capacity " + (wh / 1000) + " kWh");
+            update();
             ReportBuilder.saveSnapshot(host.getApplicationContext(), true);
         }
 
@@ -4210,6 +4315,26 @@ public final class BydBatteryPatch {
     }
 
     /** For the speed and battery on the map: the dashboard's whole percent while BYD battery runs with a fresh reading, else -1. */
+    /** Zeekr: whether the owner turned on feeding Maps' EV battery-on-arrival model (off by default: the pill alone). */
+    static boolean zeekrEvModel(Context context) {
+        try {
+            return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getBoolean(KEY_ZEEKR_EV, false);
+        } catch (Throwable error) {
+            return false;
+        }
+    }
+
+    /** Zeekr: the catalogue pack capacity in Wh the EV model uses (one of {@link #ZEEKR_CAPACITIES_WH}; default 70 kWh). */
+    static int zeekrCapacityWh(Context context) {
+        try {
+            int wh = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(KEY_ZEEKR_CAPACITY_WH, DEFAULT_ZEEKR_CAPACITY_WH);
+            for (int preset : ZEEKR_CAPACITIES_WH) if (preset == wh) return wh;
+            return DEFAULT_ZEEKR_CAPACITY_WH;
+        } catch (Throwable error) {
+            return DEFAULT_ZEEKR_CAPACITY_WH;
+        }
+    }
+
     static int shownPercent() {
         int hybrid = BydHybrid.percent();
         if (hybrid >= 0) return hybrid;
