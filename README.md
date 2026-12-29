@@ -19,11 +19,13 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | `AutomotiveMicroGPatch.kt` (`patchManifest`) | declares the five car permissions + `uses-library android.car` (`required="false"`) |
 | `patches/.../MapsIdentityHeadersPatch.kt` + `MapsIdentityHeaderScanner.kt` | rewrites the `X-Android-Package` / `X-Android-Cert` request headers back to the genuine Google Maps package + cert, so Google's API accepts the app **without a Google sign-in** (ported from the phone `gmaps-patches`) |
 | `extensions/.../patches/MapsSignatureSpoof.java` | supplies those genuine header values at runtime |
+| `patches/.../MapsVoiceButtonPatch.kt` | forces Maps' voice-search mic visible (Google hides it with no Google app installed); pairs with the companion app below |
+| `companion/mapsvoice/` | standalone **"Maps Voice"** app that claims Maps' voice-proxy intent and runs the head unit's speech recognizer → search (see [companion/mapsvoice/README.md](companion/mapsvoice/README.md)) |
 | `AppLanguage.java` | language chooser offers System / English / **Polish** instead of Thai |
 
 ## What each patch does
 
-21 patches, all against Google Maps Android Automotive **26.11.300005.E**. This fork **removed the six BYD-only patches** from upstream v0.3.1 (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster) — they need BYD hardware and do nothing on an AAOS head unit. Legend for the last column:
+22 patches, all against Google Maps Android Automotive **26.11.300005.E**. This fork **removed the six BYD-only patches** from upstream v0.3.1 (BYD GPS interval, BYD location flicker fix, BYD motion sensors, BYD navigation volume, Tunnel arrow, HUD and instrument cluster) — they need BYD hardware and do nothing on an AAOS head unit. Legend for the last column:
 **✅ generic** — works on AAOS as-is · **🔧 fork** — works through this fork's AAOS vehicle-data layer.
 
 | Patch | What it does | On AAOS / Zeekr |
@@ -37,6 +39,7 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | **Home and Work shortcuts** | Turns the 3rd/4th icons under the search box into Home and Work (route to the place saved in your Google account). | ✅ |
 | **Vehicle icon** | A 3D car/SUV/truck on the map instead of the arrow (Google's models; BYD models need the upstream server). | ✅ (Google models) |
 | **Navigation speech** | Uses the head unit's text-to-speech voice for directions when Google's online voice has none ready, so you hear street names. | ✅ |
+| **Voice search button** | Shows the voice-search mic in the search bar (Google hides it with no Google app installed) and runs the head unit's speech recognizer via the companion "Maps Voice" app to search what you say. Needs that app installed. | 🔧 companion app |
 | **Send to car** | Phone Maps sends a trip to the head unit through MicroG; navigation can start by itself after 10 s. Adds a Send-to-car Settings row. | ✅ |
 | **Google account switch** | Choose which MicroG account Maps uses; also switchable by a signed app or adb broadcast. | ✅ |
 | **Charging networks and station details** | Turns on network filtering, the networks a station takes and how to find the charger — where Google has the data. | ✅ |
@@ -80,6 +83,14 @@ These steps are the AAOS equivalent of upstream's setup (see [docs/UPSTREAM-READ
 2. **Grant the car permissions** — run [`tools\grant-car-permissions.bat`](tools/grant-car-permissions.bat) once (see the section above) so speed/battery/gear reads work.
 3. **Browsing without a Google account** — thanks to the identity-header patch, the map, search and navigation load with **no Google sign-in**. You only need to sign in to MicroG for the account-bound features below.
 4. **Voice guidance** — install [Google TTS for MicroG](https://github.com/fangkampanat/google-tts-microg) and download the voices, or the patch falls back to the head unit's own TTS.
+5. **Voice search** (optional) — if you keep the *Voice search button* patch, also install the companion **Maps Voice** app so the mic works, and make sure a speech recognizer (Google's Speech Services / Google TTS, with a downloaded language) is present:
+
+   ```bat
+   companion\mapsvoice\build.bat
+   adb install -r -g companion\mapsvoice\build\mapsvoice.apk
+   ```
+
+   See [companion/mapsvoice/README.md](companion/mapsvoice/README.md) for why it carries the Google package name.
 
 **Account-bound features** (need a Google account signed in to Morphe MicroG — Maps uses the same one):
 

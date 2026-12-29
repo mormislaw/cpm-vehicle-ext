@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.google.android.googlequicksearchbox"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="32" android:targetSdkVersion="32" />
+
+    <!-- See the matching RECOGNIZE_SPEECH / search targets on Android 11+ -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <package android:name="app.morphe.android.apps.maps.automotive" />
+    </queries>
+
+    <application
+        android:label="Maps Voice"
+        android:allowBackup="false">
+
+        <!-- Satisfies Maps' PROXY_VOICE_BUTTON resolve-check so the mic shows,
+             then delegates to the system speech recognizer and hands the
+             recognized text back to the patched Maps as a geo search. -->
+        <activity
+            android:name=".VoiceShim"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <meta-data android:name="distractionOptimized" android:value="true" />
+            <intent-filter>
+                <action android:name="com.google.android.search.core.action.PROXY_VOICE_BUTTON" />
+                <action android:name="com.google.android.search.core.action.PROXY_VOICE_CANCEL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
