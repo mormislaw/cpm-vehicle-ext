@@ -145,7 +145,11 @@ val bydBatteryPatch = bytecodePatch(
         "A plug-in hybrid gets its battery and fuel level only, as Maps can't calculate the battery on " +
         "arrival for a car that also uses fuel. A Settings row turns it on or off " +
         "and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by " +
-        "itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery " +
+        "itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). " +
+        "A Units row in Settings chooses kilometres, miles, or Auto (the region's unit): a head unit can report miles even " +
+        "in a metric country, which made Maps show miles and mph on the map and on its own speedometer, so this remaps the " +
+        "car's unit where the whole app reads it, and every distance and the speed follow the choice (Auto is metric in a " +
+        "metric region). By default Maps also sends the battery " +
         "percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; " +
         "a switch there turns that off.",
     default = true,
@@ -167,6 +171,8 @@ val bydBatteryPatch = bytecodePatch(
         useDisplayCurve()
         holdFirstRouteUpdate()
         followMapsUnits()
+        forceCarUnit()
+        IncludedFeatures.settingsRows += MAPS_UNITS_CLASS
         IncludedFeatures.settingsRows += BYD_BATTERY_CLASS
         IncludedFeatures.features += "byd_battery"
         IncludedFeatures.features += "dc_charging"

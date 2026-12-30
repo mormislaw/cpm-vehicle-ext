@@ -53,8 +53,10 @@ public final class UiDensityPatch {
     private static volatile int defaultDpi = -1;
     /** One tap on - or +. */
     static final int STEP_DPI = 5;
-    /** The smallest choice until 0.3.0, still the smallest at 240 dpi; and how far above the system's a choice may go. */
-    private static final int SMALLEST_DPI = 160, ABOVE_SYSTEM_DPI = 40;
+    /** The smallest choice until 0.3.0, still the smallest at 240 dpi; and how far above the system's a choice may go.
+     *  ABOVE_SYSTEM_DPI raised 40 → 160 (Zeekr 9X): the ceiling was +40 (280 dpi on a 240 dpi screen), too tight for a
+     *  larger UI. Now up to systemDpi + 160 (400 dpi on the Zeekr) so the "+" goes much further; "-" floor unchanged. */
+    private static final int SMALLEST_DPI = 160, ABOVE_SYSTEM_DPI = 160;
     /** The choices until 0.3.0: a stored one stays valid on every screen. */
     private static final int[] EARLIER_CHOICES = {200, 180, 160};
     /** While - or + is held down. */
