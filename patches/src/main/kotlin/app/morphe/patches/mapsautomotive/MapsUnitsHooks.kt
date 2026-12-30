@@ -3,7 +3,6 @@ package app.morphe.patches.mapsautomotive
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.getFreeRegisterProvider
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -44,7 +43,8 @@ private fun Method.strings() = implementation?.instructions?.mapNotNull {
 
 internal fun BytecodePatchContext.followMapsUnits() {
     requireExtensionMethod(MAPS_UNITS_CLASS, "picked", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "V")
-    requireExtensionMethod(MAPS_UNITS_CLASS, "forcedUnit", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;")
+    requireExtensionMethod(MAPS_UNITS_CLASS, "forcedUnitKm", listOf("Ljava/lang/Object;"), "V")
+    requireExtensionMethod(MAPS_UNITS_CLASS, "forcedUnitResolve", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
 
     val writers = mutableListOf<String>()
     classDefForEach { classDef ->
@@ -89,15 +89,21 @@ internal fun BytecodePatchContext.followMapsUnits() {
     val kilometers = enumConstant(unitEnum, "KILOMETERS")
     val miles = enumConstant(unitEnum, "MILES")
     val method = mutableMethodOf(pick)
-    val free = method.getFreeRegisterProvider(read + 2, 2, settingRegister, given)
-    val km = free.getFreeRegister4Bit()
-    val mi = free.getFreeRegister4Bit()
+    // Register-free injection. The "pick" method on these Maps builds is extremely tight (300005.E: class
+    // qbi, method b, register count 3 -- the car setting, one temp, and the given-unit parameter), so there
+    // is no free 4-bit register to borrow: getFreeRegisterProvider threw "Could not find a free register".
+    // Rather than widen the method, we reuse settingRegister itself -- its value (the car's wrong unit) is
+    // being discarded -- and hand the two enum constants to the extension ONE AT A TIME: forcedUnitKm stashes
+    // KILOMETERS, forcedUnitResolve takes MILES and returns the forced unit (null for AUTO). move-result then
+    // overwrites settingRegister, exactly as before, so the following if-on-setting branches on the new value.
+    // Every injected invoke uses only registers the method already owns (settingRegister and given).
     method.addInstructions(
         read + 2,
         """
-            sget-object v$km, $kilometers
-            sget-object v$mi, $miles
-            invoke-static { v$km, v$mi }, $MAPS_UNITS_CLASS->forcedUnit(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            sget-object v$settingRegister, $kilometers
+            invoke-static { v$settingRegister }, $MAPS_UNITS_CLASS->forcedUnitKm(Ljava/lang/Object;)V
+            sget-object v$settingRegister, $miles
+            invoke-static { v$settingRegister }, $MAPS_UNITS_CLASS->forcedUnitResolve(Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v$settingRegister
             invoke-static { v$settingRegister, v$given }, $MAPS_UNITS_CLASS->picked(Ljava/lang/Object;Ljava/lang/Object;)V
         """,

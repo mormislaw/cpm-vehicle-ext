@@ -221,6 +221,32 @@ public final class MapsUnits {
         return null;
     }
 
+    // The "pick" method on recent Maps builds (e.g. 300005.E, class qbi) is register-tight: there is no free
+    // 4-bit register to load both unit constants at once for {@link #forcedUnit}. So the hook hands them over one
+    // at a time, reusing a single register it already owns: forcedUnitKm stashes KILOMETERS, then forcedUnitResolve
+    // takes MILES and returns the forced unit. The stash is thread-local because Maps formats distances off several
+    // threads, and the two calls always run back to back on the same thread.
+    private static final ThreadLocal<Object> stashedKm = new ThreadLocal<>();
+
+    /** Injection point (MapsUnitsHooks.followMapsUnits), first of the pair: remember the KILOMETERS constant. */
+    public static void forcedUnitKm(Object km) {
+        stashedKm.set(km);
+    }
+
+    /**
+     * Injection point (MapsUnitsHooks.followMapsUnits), second of the pair: [mi] is the MILES constant; the
+     * KILOMETERS one was stashed by {@link #forcedUnitKm}. Same result as {@link #forcedUnit}: KM/MILES force a
+     * constant, AUTO returns null. Always clears the stash.
+     */
+    public static Object forcedUnitResolve(Object mi) {
+        Object km = stashedKm.get();
+        stashedKm.remove();
+        String mode = mode();
+        if (MODE_KM.equals(mode)) return km;
+        if (MODE_MILES.equals(mode)) return mi;
+        return null;
+    }
+
     // ---- Settings row ----
 
     /** Injection point: the row title. */
