@@ -705,7 +705,7 @@
     },
     {
       "name": "Voice search button",
-      "description": "Shows the microphone (voice search) in Maps' search bar, which Google hides on a head unit without the Google app. Tapping it runs the head unit's speech recognizer through the companion \"Maps Voice\" app and searches for what you say. Install that app too, or the button does nothing.",
+      "description": "Shows the microphone (voice search) in Maps' search bar, which Google hides on a head unit without the \"Assistant in the car\" app, and makes it open the Zeekr voice assistant (pl.supercars.assistant) instead. That app listens offline (Polish) and either searches Maps or controls the car. Install that app too, or the mic shows but does nothing.",
       "default": true,
       "dependencies": [
         "BytecodePatch"

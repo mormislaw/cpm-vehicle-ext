@@ -19,8 +19,8 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | `AutomotiveMicroGPatch.kt` (`patchManifest`) | declares the five car permissions + `uses-library android.car` (`required="false"`) |
 | `patches/.../MapsIdentityHeadersPatch.kt` + `MapsIdentityHeaderScanner.kt` | rewrites the `X-Android-Package` / `X-Android-Cert` request headers back to the genuine Google Maps package + cert, so Google's API accepts the app **without a Google sign-in** (ported from the phone `gmaps-patches`) |
 | `extensions/.../patches/MapsSignatureSpoof.java` | supplies those genuine header values at runtime |
-| `patches/.../MapsVoiceButtonPatch.kt` | forces Maps' voice-search mic visible (Google hides it with no Google app installed); pairs with the companion app below |
-| `companion/mapsvoice/` | standalone **"Maps Voice"** app that claims Maps' voice-proxy intent and runs the head unit's speech recognizer → search (see [companion/mapsvoice/README.md](companion/mapsvoice/README.md)) |
+| `patches/.../MapsVoiceButtonPatch.kt` | repoints Maps' voice component (`gmc.o()`) from the Google "Assistant in the car" app to our `pl.supercars.assistant` / `.VoiceEntryActivity`, so the mic appears and tapping it opens our offline voice assistant |
+| `pl.supercars.assistant` (separate app, `Asystent-AI/app/`) | the voice entry Maps' mic launches: offline Vosk (pl-PL) speech recognition → navigation search in Maps, or a car command via `pl.supercars.carhelper` |
 | `patches/.../HideAccountButtonPatch.kt` + `extensions/.../MapsUi.java` | hides the Google account avatar in the search bar (and the switcher it opens); the account is chosen in Settings instead |
 | `AppLanguage.java` | language chooser offers System / English / **Polish** instead of Thai |
 
@@ -40,7 +40,7 @@ The patched app installs as `app.morphe.android.apps.maps.automotive`, label **M
 | **Home and Work shortcuts** | Turns the 3rd/4th icons under the search box into Home and Work (route to the place saved in your Google account). | ✅ |
 | **Vehicle icon** | A 3D car/SUV/truck on the map instead of the arrow (Google's models; BYD models need the upstream server). | ✅ (Google models) |
 | **Navigation speech** | Uses the head unit's text-to-speech voice for directions when Google's online voice has none ready, so you hear street names. | ✅ |
-| **Voice search button** | Shows the voice-search mic in the search bar (Google hides it with no Google app installed) and runs the head unit's speech recognizer via the companion "Maps Voice" app to search what you say. Needs that app installed. | 🔧 companion app |
+| **Voice search button** | Shows the voice-search mic in the search bar (Google hides it with no "Assistant in the car" app) and repoints it to our `pl.supercars.assistant` app, which listens offline (Polish) and either searches Maps or controls the car. Needs that app installed. | 🔧 assistant app |
 | **Send to car** | Phone Maps sends a trip to the head unit through MicroG; navigation can start by itself after 10 s. Adds a Send-to-car Settings row. | ✅ |
 | **Google account switch** | Choose which MicroG account Maps uses; also switchable by a signed app or adb broadcast. | ✅ |
 | **Hide account button** | Hides the Google account avatar in the search bar and the switcher it opens; change the account in Settings instead. | ✅ |
@@ -86,14 +86,14 @@ These steps are the AAOS equivalent of upstream's setup (see [docs/UPSTREAM-READ
 2. **Grant the car permissions** — run [`tools\grant-car-permissions.bat`](tools/grant-car-permissions.bat) once (see the section above) so speed/battery/gear reads work. It also enables **Display over other apps** (`SYSTEM_ALERT_WINDOW`), which the Floating Maps window needs.
 3. **Browsing without a Google account** — thanks to the identity-header patch, the map, search and navigation load with **no Google sign-in**. You only need to sign in to MicroG for the account-bound features below.
 4. **Voice guidance** — install [Google TTS for MicroG](https://github.com/fangkampanat/google-tts-microg) and download the voices, or the patch falls back to the head unit's own TTS.
-5. **Voice search** (optional) — if you keep the *Voice search button* patch, also install the companion **Maps Voice** app so the mic works, and make sure a speech recognizer (Google's Speech Services / Google TTS, with a downloaded language) is present:
+5. **Voice search** (optional) — if you keep the *Voice search button* patch, also install the **`pl.supercars.assistant`** app so the mic appears and works. The patch repoints Maps' voice component to it; it listens offline (Vosk, pl-PL) and searches Maps or controls the car. Build and install it (`Asystent-AI/app/`):
 
    ```bat
-   companion\mapsvoice\build.bat
-   adb install -r -g companion\mapsvoice\build\mapsvoice.apk
+   Asystent-AI\app\build.bat
+   Asystent-AI\app\install.bat
    ```
 
-   See [companion/mapsvoice/README.md](companion/mapsvoice/README.md) for why it carries the Google package name.
+   `install.bat` also seeds the Vosk pl-PL model (shared with EVA-PL). The older "Maps Voice" companion (which carried the Google package name) is superseded by this repoint and no longer needed.
 
 6. **One Maps icon** — with the *Hide the report launcher icon* patch, only the "Maps" icon is on the home screen. The problem report is still there, in Maps' **Settings → Report a problem** (and the crash notification opens it after a crash). Turn the patch off if you want the separate "Report" launcher icon back.
 
